@@ -10,7 +10,9 @@ from functools import partial
 
 import jax.numpy as jnp
 from jax import jit as jjit
-from jax import lax, value_and_grad, vmap
+from jax import lax
+from jax import random as jran
+from jax import value_and_grad, vmap
 from jax.example_libraries import optimizers as jax_opt
 
 from ..loss_kernels.emline_loss import _loss_emline_kern_multi_line_multi_z

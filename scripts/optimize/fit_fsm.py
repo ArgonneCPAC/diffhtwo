@@ -39,10 +39,7 @@ if __name__ == "__main__":
     sdss_drn = cfg["base_path"] + "/sdss"
     feniks_drn = cfg["base_path"] + "/feniks"
     minerva_drn = cfg["base_path"] + "/minerva/cats"
-    ssp_filename = (
-        cfg["base_path"]
-        + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
-    )
+    ssp_filename = cfg["base_path"] + cfg["ssp_path"]
 
     # get ssp data
     ssp_data = load_ssp_templates(fn=ssp_filename)

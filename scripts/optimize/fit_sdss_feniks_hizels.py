@@ -60,10 +60,7 @@ if __name__ == "__main__":
     sdss_drn = cfg["base_path"] + "/sdss"
     feniks_drn = cfg["base_path"] + "/feniks"
     hizels_drn = Path(cfg["base_path"] + "/hizels")
-    ssp_filename = (
-        cfg["base_path"]
-        + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
-    )
+    ssp_filename = cfg["base_path"] + cfg["ssp_path"]
 
     ssp_data = load_ssp_templates(fn=ssp_filename)
     ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
