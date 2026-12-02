@@ -10,13 +10,13 @@ from .phot_kern import mag_kern
 
 @jjit
 def add_N_model_to_spaces(
-    ran_key,
+    sed_key,
     param_collection,
     z_data,
     mag_thresh,
 ):
     gal_weight, mag_weight_ms, mag_weight_q, mag_weight_bursty, phot_data = mag_kern(
-        ran_key,
+        sed_key,
         param_collection,
         z_data.lc_data,
         mag_thresh,

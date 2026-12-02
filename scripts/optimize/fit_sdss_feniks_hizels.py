@@ -154,12 +154,12 @@ if __name__ == "__main__":
     start = time.time()
     for epoch in range(start_epoch, end_epoch):
         ran_key = jran.fold_in(jran.key(0), epoch)
-        sdss_key, feniks_key, hizels_key, fit_key = jran.split(ran_key, 4)
+        sdss_lc_key, feniks_lc_key, hizels_lc_key, sed_key = jran.split(ran_key, 4)
         print(f"Running Epoch {epoch+1}/{end_epoch}...")
 
         sdss_fitting_data = load_sdss.get_sdss_fitting_data(
             sdss_drn,
-            sdss_key,
+            sdss_lc_key,
             ssp_data,
             num_halos=cfg["sdss"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
@@ -168,7 +168,7 @@ if __name__ == "__main__":
 
         feniks_fitting_data = load_feniks.get_feniks_fitting_data(
             feniks_drn,
-            feniks_key,
+            feniks_lc_key,
             ssp_data,
             num_halos=cfg["feniks"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
@@ -177,7 +177,7 @@ if __name__ == "__main__":
 
         hizels_fitting_data = load_hizels.get_hizels_data(
             hizels_drn,
-            hizels_key,
+            hizels_lc_key,
             ssp_data,
             feniks_fitting_data.filter_info.tcurves,
             halpha_wave_aa,
@@ -197,7 +197,7 @@ if __name__ == "__main__":
         ) = Np_photline_opt.fit_sdss_feniks_hizels(
             u_theta_fit,
             trainable_params,
-            fit_key,
+            sed_key,
             sdss_fitting_data,
             feniks_fitting_data,
             hizels_fitting_data,

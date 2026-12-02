@@ -245,13 +245,6 @@ def get_sdss_data(
     n_z_phot_table=N_Z_PHOT_TABLE,
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
-    # sdss_mag_thresh = SdssFilters(
-    #     sdss_u=(15.2, 19.0),
-    #     sdss_g=(13.5, 18.0),
-    #     sdss_r=(13.0, SDSS_MAGR_THRESH),  # SDSS_MAGR_THRESH=17.5
-    #     sdss_i=(12.5, 17.0),
-    #     sdss_z=(12.5, 16.7),
-    # )
     sdss_mag_thresh = SdssFilters(
         sdss_u=(16.2, 19.0),
         sdss_g=(14.5, 18.0),

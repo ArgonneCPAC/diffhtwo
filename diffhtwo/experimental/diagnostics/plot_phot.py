@@ -60,7 +60,301 @@ def minerva_colors(n):
     return [cmap(x) for x in np.linspace(0, 1, n)]
 
 
-def plot_app_mag_funcs(
+def plot_app_mag_funcs_sdss_feniks_minerva(
+    ran_key,
+    param_collection,
+    sdss,
+    feniks,
+    minerva,
+    run_label,
+    savedir,
+    plt_show=True,
+):
+    fontsize = 10
+    labelsize = 8
+    legendsize = 8
+    band_legendsize = 5
+    band_ncol = 5
+    minerva_ncol = 3
+    shift_legendsize = 5.5
+    alpha = 0.95
+    lw = 0.75
+    s = 2.5
+    ypad = 0.2
+    gap = 0.03
+    shift_height = 0.2
+
+    def fitted(dataset):
+        for z_data in dataset.spaces:
+            fields = [
+                f
+                for f in z_data._fields
+                if f.startswith("md_") and getattr(z_data, f).fit
+            ]
+            if fields:
+                yield z_data, fields
+
+    def band_legend(a, entries, ncol):
+        # Fixed grid (in points) from the upper-left corner. Every box is sized by
+        # drawing the widest label in the box colour, so all boxes match.
+        renderer = fig.canvas.get_renderer()
+        texts = [a.text(0, 0, label, fontsize=band_legendsize) for label, _ in entries]
+        widest = max(texts, key=lambda t: t.get_window_extent(renderer).width)
+        extent = widest.get_window_extent(renderer)
+        dx = extent.width * 72 / fig.dpi + 3.4
+        dy = extent.height * 72 / fig.dpi + 3.4
+        widest = widest.get_text()
+        for t in texts:
+            t.remove()
+
+        cell = dict(
+            xy=(0, 1),
+            xycoords="axes fraction",
+            textcoords="offset points",
+            ha="center",
+            va="center",
+            fontsize=band_legendsize,
+            zorder=5,
+        )
+        boxes = []
+        for i, (label, color) in enumerate(entries):
+            if color is None:
+                continue
+            row, col = divmod(i, ncol)
+            xy = (6 + (col + 0.5) * dx, -6 - (row + 0.5) * dy)
+            boxes.append(
+                a.annotate(
+                    widest,
+                    xytext=xy,
+                    color=color,
+                    bbox=dict(facecolor=color, edgecolor="none", pad=1.2),
+                    **cell,
+                )
+            )
+            a.annotate(label, xytext=xy, color="w", **cell)
+        return boxes
+
+    sources = [
+        (survey, z_data, fields, dataset.filter_info.mag_thresh)
+        for survey, dataset in [("SDSS", sdss), ("FENIKS", feniks)]
+        for z_data, fields in fitted(dataset)
+    ]
+    minerva_sources = list(fitted(minerva))
+
+    fig, ax = plt.subplots(
+        2, len(sources), figsize=(7.1, 4.2), constrained_layout=True, squeeze=False
+    )
+
+    palette = minerva_colors(max(len(fields) for _, _, fields, _ in sources))
+
+    panels = []
+    for col, (survey, z_data, fields, mag_thresh) in enumerate(sources):
+        colors = palette[: len(fields)]
+        labels = [f"${f.removeprefix('md_')}$" for f in fields]
+        panels.append(
+            (
+                ax[0, col],
+                survey,
+                z_data,
+                fields,
+                mag_thresh,
+                colors,
+                list(zip(labels, colors)),
+                0.2,
+                band_ncol,
+            )
+        )
+
+    # Legend slots only for bands fitted in at least one MINERVA panel.
+    fitted_bands = {
+        f.removeprefix("md_").lower() for _, fields in minerva_sources for f in fields
+    }
+    minerva_bands = {
+        band.lower(): (label, color)
+        for band, label, color in zip(
+            MinervaFilters._fields,
+            minerva.mags_labels,
+            minerva_colors(len(MinervaFilters._fields)),
+        )
+        if band.lower() in fitted_bands
+    }
+    for col, (z_data, fields) in enumerate(minerva_sources):
+        bands = [f.removeprefix("md_").lower() for f in fields]
+        colors = [minerva_bands[b][1] for b in bands]
+        # Unfitted bands keep an empty slot (colour None) so positions match across panels.
+        entries = [
+            (label, color if b in bands else None)
+            for b, (label, color) in minerva_bands.items()
+        ]
+        panels.append(
+            (
+                ax[1, col],
+                "JWST-MINERVA",
+                z_data,
+                fields,
+                minerva.filter_info.mag_thresh,
+                colors,
+                entries,
+                0.5,
+                minerva_ncol,
+            )
+        )
+
+    panel_limits = []
+    for a, survey, data, fields, mag_thresh, colors, entries, shift, ncol in panels:
+        model = add_N_model_to_spaces(ran_key, param_collection, data, mag_thresh)
+
+        z_fmt = ".2f" if survey == "SDSS" else ".1f"
+        a.set_title(
+            f"{float(model.z_min):{z_fmt}} < z < {float(model.z_max):.1f}\n{survey}",
+            fontsize=fontsize,
+        )
+
+        xs, ys, model_xs, model_ys = [], [], [], []
+        for i, field in enumerate(fields):
+            space = getattr(model, field)
+            bin_lo, bin_hi = space.bin_lo.ravel(), space.bin_hi.ravel()
+            bin_centers = (bin_lo + bin_hi) / 2
+            dmag = bin_hi[0] - bin_lo[0]
+
+            with np.errstate(divide="ignore", invalid="ignore"):
+                y_data = np.log10(space.N_data / space.vol_mpc3_data) + i * shift
+                y_model = np.log10(space.N_model / space.vol_mpc3_model) + i * shift
+
+            a.scatter(bin_centers, y_data, color=colors[i], alpha=alpha, s=s)
+            a.plot(bin_centers, y_model, color=colors[i], alpha=alpha, lw=lw)
+
+            finite = np.isfinite(y_data)
+            xs.append(bin_centers[finite])
+            ys.append(y_data[finite])
+
+            finite = np.isfinite(y_model)
+            model_xs.append(bin_centers[finite])
+            model_ys.append(y_model[finite])
+
+        a.set_xticks(np.arange(10, 30, 2))
+        a.minorticks_on()
+        a.tick_params(
+            which="both", direction="in", top=True, right=True, labelsize=labelsize
+        )
+        a.tick_params(which="major", length=4, width=1)
+        a.tick_params(which="minor", length=2, width=0.8)
+
+        x, y = np.concatenate(xs), np.concatenate(ys)
+        a.set_xlim(x.min() - dmag, x.max() + dmag)
+
+        legend = band_legend(a, entries, ncol)
+
+        a.annotate(
+            "",
+            xy=(0.93, shift_height),
+            xytext=(0.93, 0.04),
+            xycoords="axes fraction",
+            arrowprops=dict(arrowstyle="->", lw=0.75, color="k"),
+        )
+        shift_text = a.text(
+            0.89,
+            (0.04 + shift_height) / 2,
+            f"shift by\n+{shift} dex",
+            transform=a.transAxes,
+            ha="right",
+            va="center",
+            fontsize=shift_legendsize,
+        )
+
+        panel_limits.append(
+            (
+                a,
+                x,
+                y,
+                np.concatenate(model_xs),
+                np.concatenate(model_ys),
+                legend,
+                shift_text,
+            )
+        )
+
+    for a in ax[:, 0]:
+        a.set_ylabel("log$_{10}$ (n [Mpc$^{-3}$])", fontsize=fontsize)
+
+    # Adjust y-limits after drawing legends and annotations.
+    fig.canvas.draw()
+
+    for a, x, y, mx, my, legend, shift_text in panel_limits:
+        to_axes = a.transAxes.inverted()
+        legend_boxes = [
+            b.get_bbox_patch().get_window_extent().transformed(to_axes) for b in legend
+        ]
+        shift_box = shift_text.get_window_extent().transformed(to_axes)
+
+        x_lo, x_hi = a.get_xlim()
+        y_min = max(y.min() - ypad, -7)
+
+        legend_x = max(b.x1 for b in legend_boxes) + gap
+        legend_y = max(min(b.y0 for b in legend_boxes) - gap, 0.05)
+        shift_x = shift_box.x0 - gap
+        shift_y = min(shift_box.y1 + gap, 0.95)
+
+        for _ in range(50):
+            previous_y_min = y_min
+
+            visible = my > y_min
+            px = np.concatenate((x, mx[visible]))
+            py = np.concatenate((y, my[visible]))
+            xf = (px - x_lo) / (x_hi - x_lo)
+
+            y_max = py.max() + ypad
+
+            # Keep curves clear of the band legend.
+            values = py[xf < legend_x]
+            if values.size:
+                y_max = max(y_max, y_min + (values.max() - y_min) / legend_y)
+
+            # Keep curves clear of the shift annotation.
+            values = py[xf > shift_x]
+            if values.size:
+                y_min = max(
+                    -7, min(y_min, (values.min() - shift_y * y_max) / (1 - shift_y))
+                )
+
+            if np.isclose(y_min, previous_y_min):
+                break
+
+        a.set_ylim(y_min, y_max)
+
+    for a in ax[1, len(minerva_sources) :]:
+        a.axis("off")
+
+    # Data/diffsky legend goes in the first spare bottom-row panel, if any.
+    if len(minerva_sources) < len(sources):
+        ax[1, len(minerva_sources)].legend(
+            handles=[
+                Line2D(
+                    [],
+                    [],
+                    linestyle="none",
+                    marker="o",
+                    markerfacecolor="gray",
+                    markeredgecolor="none",
+                    markersize=3,
+                    label="data",
+                ),
+                Line2D([], [], linestyle="-", lw=1, color="gray", label="diffsky"),
+            ],
+            loc="center",
+            frameon=False,
+            fontsize=legendsize,
+        )
+
+    fig.supxlabel("apparent magnitude [AB]", fontsize=fontsize)
+    fig.savefig(f"{savedir}/{run_label}_app_mag_funcs_fsm.png", dpi=400)
+
+    if plt_show:
+        plt.show()
+    plt.close(fig)
+
+
+def plot_app_mag_funcs_sdss_feniks(
     ran_key,
     param_collection,
     feniks_data,
@@ -220,26 +514,6 @@ def plot_app_mag_funcs(
     if plt_show:
         plt.show()
     plt.close()
-
-
-def _add_marker_legend(ax, label, **kwargs):
-    handle = Line2D(
-        [],
-        [],
-        linestyle="none",
-        marker="o",
-        markerfacecolor="gray",
-        markeredgecolor="none",
-        markersize=3,
-        label=label,
-    )
-    ax.legend(
-        handles=[handle],
-        loc="upper center",
-        frameon=False,
-        handletextpad=0.0,
-        **kwargs,
-    )
 
 
 def plot_app_mag_funcs_minerva(

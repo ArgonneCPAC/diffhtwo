@@ -69,8 +69,9 @@ from diffhtwo.experimental.diagnostics.plot_mag_redshift import (
     compare_models_in_mag_z_sfr,
 )
 from diffhtwo.experimental.diagnostics.plot_phot import (
-    plot_app_mag_funcs,
     plot_app_mag_funcs_minerva,
+    plot_app_mag_funcs_sdss_feniks,
+    plot_app_mag_funcs_sdss_feniks_minerva,
 )
 from diffhtwo.experimental.diagnostics.plot_restframe_colors import plot_uvj
 from diffhtwo.experimental.diagnostics.plot_sat import plot_merging_sat_colors
@@ -246,6 +247,16 @@ if __name__ == "__main__":
                 [1.24, 1.26],
                 [1.99, 2.01],
             ]
+        )
+
+        minerva = load_minerva.get_minerva_phot(
+            minerva_drn,
+            ran_key,
+            ssp_data,
+            d_mag_1d=minerva_d_mag_1d,
+            num_halos=num_halos,
+            lgmp_min=lgmp_min,
+            lgmp_max=lgmp_max,
         )
 
         if cfg["plots"]["plot_satquench_model"]:
@@ -618,6 +629,19 @@ if __name__ == "__main__":
                 plt_show=False,
             )
 
+        if cfg["plots"]["plot_app_mag_funcs"]:
+            print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
+            plot_app_mag_funcs_sdss_feniks_minerva(
+                ran_key,
+                param_collection_fit,
+                sdss,
+                feniks,
+                minerva,
+                run_label,
+                fit_diagnostics_save_drn,
+                plt_show=False,
+            )
+
         """
         Plot HiZELS
         """
@@ -784,7 +808,7 @@ if __name__ == "__main__":
                     ]
                 )
 
-                plot_app_mag_funcs(
+                plot_app_mag_funcs_sdss_feniks(
                     ran_key,
                     param_collection_fit,
                     feniks.spaces,

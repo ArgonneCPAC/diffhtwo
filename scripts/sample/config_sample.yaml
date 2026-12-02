@@ -2,6 +2,9 @@ base_path: /Users/kumail/diffdir
 run_label: "run392"
 run_type: "diffstarpop+spspop+merging" 
 
+sample_fisher: True
+sample_hmc: True
+
 ran_key: 0
 
 fisher_num_samples: 2
@@ -25,6 +28,10 @@ sdss:
 
 feniks:
   num_halos: 100
+
+minerva:
+  num_halos: 100
+  apply_igm: True
 
 lgmp_min: 11.0
 lgmp_max: 15.0
