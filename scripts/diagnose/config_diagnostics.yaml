@@ -1,4 +1,4 @@
-model_drn: /Users/kumail/diffdir/fits/run400
+model_drn: /Users/kumail/diffdir/inference/run400/halo0
 model_nickname: run400_diffstarpop+spspop+merging
 fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run400/diagnostic_plots/diffstarpop+spspop+merging
 
@@ -33,8 +33,8 @@ sky_area_degsq: 1
 lgmp_min: 10.5
 lgmp_max: 15.0
 
-logHa_flux_limit: -16.5
-logLHa_halo_limit: 40.7
+logHa_flux_limit: -16.0
+logLHa_halo_limit: 42.2
 
 defaults:
   diffstarpop: False
@@ -49,6 +49,7 @@ plots:
   plot_cond_colors: False
   plot_condccd: False
 
+  plot_ha_uv_lf: False
   plot_uv: False
   plot_halpha_lf: False
   plot_halpha_mstar: False

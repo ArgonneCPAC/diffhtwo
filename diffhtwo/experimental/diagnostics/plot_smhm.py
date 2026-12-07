@@ -1,3 +1,5 @@
+import random
+
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy.io import ascii
@@ -43,7 +45,8 @@ def plot_smhm_samples(
     plt_show=True,
 ):
     param_collection_list = utils.unpack_nested_samples(param_collection_samples)
-    param_collection_list = param_collection_list[:10]
+    param_collection_list = random.sample(param_collection_list, 10)
+
     n_z_bins = len(zbins)
     fig_width = 7.1
     fig_height = 4.2
@@ -242,14 +245,15 @@ def plot_smhm(
 ):
     n_z_bins = len(zbins)
     fig_width = 7.1
-    fig_height = 2.2
+    fig_height = 4.4
     fig, ax = plt.subplots(
-        1,
-        len(zbins),
+        2,
+        4,
         figsize=(fig_width, fig_height),
         constrained_layout=True,
         gridspec_kw={"wspace": 0},
     )
+    ax = ax.flatten()
 
     for zbin in range(n_z_bins):
         z_min = zbins[zbin][0]
@@ -337,8 +341,8 @@ def plot_smhm(
 
         ax[zbin].set_xlim(lgmp_min, lgmp_max)
         ax[zbin].set_ylim(LOGSM_OBS_MIN, LOGSM_OBS_MAX)
-        ax[zbin].set_xticks(np.arange(lgmp_min, lgmp_max + 1, 1))
-        ax[zbin].set_yticks(np.arange(LOGSM_OBS_MIN, LOGSM_OBS_MAX + 1, 1))
+        # ax[zbin].set_xticks(np.arange(lgmp_min, lgmp_max + 1, 1))
+        # ax[zbin].set_yticks(np.arange(LOGSM_OBS_MIN, LOGSM_OBS_MAX + 1, 1))
 
         ax[zbin].tick_params(
             which="major",
@@ -387,7 +391,7 @@ def plot_smhm(
         ax_ex_situ_frac.set_ylim(-0.01, 1)
         ax_ex_situ_frac.spines["right"].set_color(ex_situ_frac_color)
 
-        if zbin == n_z_bins - 1:
+        if zbin % 4 == 3:
             ax_ex_situ_frac.set_ylabel(
                 "$\U0001D453_{ex-situ}$", color=ex_situ_frac_color, fontsize=fontsize
             )
@@ -395,6 +399,7 @@ def plot_smhm(
         ax[zbin].set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
 
     ax[0].set_ylabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+    ax[4].set_ylabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
     handles, labels = ax[-1].get_legend_handles_labels()
     fig.legend(
         handles,

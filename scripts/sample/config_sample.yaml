@@ -5,7 +5,8 @@ run_type: "diffstarpop+spspop+merging"
 sample_fisher: True
 sample_hmc: True
 
-ran_key: 0
+halo_seed: 1
+ran_seed: 0
 
 fisher_num_samples: 2
 

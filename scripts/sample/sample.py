@@ -42,22 +42,17 @@ if __name__ == "__main__":
         cfg["base_path"]
         + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
     )
-    out_drn = cfg["base_path"] + "/inference/" + cfg["run_label"] + "/"
+    out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/halo{cfg["halo_seed"]}/'
 
     os.makedirs(out_drn, exist_ok=True)
 
     # keys
-    ran_key = jran.key(cfg["ran_key"])
-    (
-        sdss_lc_key,
-        feniks_lc_key,
-        minerva_lc_key,
-        fisher_key,
-        warmup_key,
-        sampler_key,
-        init_key,
-        lik_key,
-    ) = jax.random.split(ran_key, 8)
+    sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(
+        jran.key(cfg["halo_seed"]), 3
+    )
+    fisher_key, warmup_key, sampler_key, init_key, lik_key = jran.split(
+        jran.key(cfg["ran_seed"]), 5
+    )
     warmup_keys = jran.split(warmup_key, cfg["hmc_num_chains"])
     sampler_keys = jran.split(sampler_key, cfg["hmc_num_chains"])
 
@@ -122,27 +117,28 @@ if __name__ == "__main__":
     # List of indices of varied parameters in the flatten namedtuple
     var_flat_idx = utils.compute_varied_params_indices(var_uparam_flat, uparam_flat)
 
-    imm_path = f"{out_drn}/covariance_matrix.npy"
-    if os.path.exists(imm_path):
-        imm = np.load(imm_path)
-        print(f"loaded precomputed IMM from {imm_path}")
-    else:
-        print(f"computing IMM {imm_path}")
-        res = fisher.compute_fisher_matrix(
-            var_uparam_flat,
-            hmc_post.flat_logposterior_fn,
-            include_prior=False,
-            verbose=True,
-            diffsky_params=uparam_flat,
-            sdss_fitting_data=sdss_fitting_data,
-            feniks_fitting_data=feniks_fitting_data,
-            minerva_fitting_data=minerva_fitting_data,
-            var_flat_idx=var_flat_idx,
-            lik_key=lik_key,
-        )
-        imm = res.covariance_matrix
-        np.save(imm_path, imm)
-    assert imm.shape == (len(var_uparam_flat),) * 2
+    # imm_path = f"{out_drn}/covariance_matrix.npy"
+    # if os.path.exists(imm_path):
+    #     imm = np.load(imm_path)
+    #     print(f"loaded precomputed IMM from {imm_path}")
+    # else:
+    #     print(f"computing IMM {imm_path}")
+    #     res = fisher.compute_fisher_matrix(
+    #         var_uparam_flat,
+    #         hmc_post.flat_logposterior_fn,
+    #         include_prior=False,
+    #         verbose=True,
+    #         diffsky_params=uparam_flat,
+    #         sdss_fitting_data=sdss_fitting_data,
+    #         feniks_fitting_data=feniks_fitting_data,
+    #         minerva_fitting_data=minerva_fitting_data,
+    #         var_flat_idx=var_flat_idx,
+    #         lik_key=lik_key,
+    #     )
+    #     imm = res.covariance_matrix
+    #     np.save(imm_path, imm)
+    # assert imm.shape == (len(var_uparam_flat),) * 2
+    imm = None
 
     if cfg["sample_fisher"]:
         print("Fisher Sampling ...")
@@ -190,6 +186,42 @@ if __name__ == "__main__":
             init_key,
         )
 
+        # w = np.linalg.eigvalsh(imm)  # added: IMM eigenvalues
+        # print(
+        #     f"imm eig [{w.min():.3e}, {w.max():.3e}] cond {w.max()/w.min():.3e} asym {np.abs(imm - imm.T).max():.3e} {imm.dtype}"
+        # )  # added: PD / conditioning / symmetry
+
+        # bad0 = [
+        #     k
+        #     for k, v in var_uparam_flat._asdict().items()
+        #     if not np.all(np.isfinite(v))
+        # ]  # added: init uparams at bounds -> inf
+        # print("non-finite init uparams:", bad0)  # added
+
+        # vg = jax.jit(
+        #     jax.value_and_grad(
+        #         lambda x: hmc_post.flat_logposterior_fn(  # added: logp + grad fn
+        #             x,  # added
+        #             diffsky_params=uparam_flat,  # added
+        #             sdss_fitting_data=sdss_fitting_data,  # added
+        #             feniks_fitting_data=feniks_fitting_data,  # added
+        #             minerva_fitting_data=minerva_fitting_data,  # added
+        #             var_flat_idx=var_flat_idx,  # added
+        #             lik_key=lik_key,  # added
+        #         )
+        #     )
+        # )  # added
+        # for i in range(cfg["hmc_num_chains"]):  # added: check each chain start
+        #     x = jax.tree_util.tree_map(lambda a: a[i], chain_inits)  # added
+        #     lp, g = vg(x)  # added
+        #     badx = [
+        #         k for k, v in x._asdict().items() if not np.all(np.isfinite(v))
+        #     ]  # added: non-finite positions
+        #     badg = [
+        #         k for k, v in g._asdict().items() if not np.all(np.isfinite(v))
+        #     ]  # added: non-finite gradients
+        #     print(f"chain {i}: logp {lp}  bad x {badx}  bad grad {badg}")  # added
+
         # warmup
         print("HMC Warming up ...")
         warmup_states, step_sizes, warmup_info, imm_out = hmc.run_warmup(
@@ -223,8 +255,9 @@ if __name__ == "__main__":
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
-        positions_path = out_drn + "/" + cfg["run_label"] + "_" + cfg["run_type"]
-        np.save(positions_path, positions)
+        np.savez(
+            out_drn + f'{cfg["run_label"]}_{cfg["run_type"]}', **positions._asdict()
+        )
 
         positions_concat = jax.tree_util.tree_map(lambda x: x.reshape(-1), positions)
         uparam_flat_samples = uparam_flat._replace(**positions_concat._asdict())

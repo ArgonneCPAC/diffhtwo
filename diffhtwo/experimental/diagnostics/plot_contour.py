@@ -40,6 +40,247 @@ dusk = ListedColormap(
 )
 
 
+def _style_ax(a, labelsize):
+    a.minorticks_on()
+    for which, length, width in (("major", 6, 1), ("minor", 3, 0.8)):
+        a.tick_params(
+            which=which,
+            direction="in",
+            top=True,
+            right=True,
+            length=length,
+            width=width,
+            labelsize=labelsize,
+        )
+
+
+def _combined_panels(
+    ran_key,
+    param_collection,
+    feniks_data,
+    feniks_fields,
+    feniks_mag_thresh,
+    sdss_data,
+    sdss_fields,
+    sdss_mag_thresh,
+    minerva_spaces,
+    minerva_fields,
+    minerva_mag_thresh,
+):
+    groups = (
+        (0, "SDSS", sdss_data, sdss_fields, sdss_mag_thresh),
+        (0, "FENIKS", feniks_data, feniks_fields, feniks_mag_thresh),
+        (1, "MINERVA", minerva_spaces, minerva_fields, minerva_mag_thresh),
+    )
+
+    panels, models, ncol = [], {}, [0, 0]
+    for row, name, spaces, fields, mag_thresh in groups:
+        for z, field in fields:
+            parent = _find_parent(spaces, field, z)
+            key = (name, parent.z_min, parent.z_max)
+            if key not in models:
+                models[key] = add_N_model_to_spaces(
+                    ran_key, param_collection, parent, mag_thresh
+                )
+            title = f"{z[0]} < z < {z[1]}"
+            panels.append((row, ncol[row], name, title, getattr(models[key], field)))
+            ncol[row] += 1
+
+    return panels
+
+
+def plot_cc_or_cm_grid(
+    ran_key,
+    param_collection,
+    feniks_data,
+    feniks_fields,
+    feniks_mag_thresh,
+    sdss_data,
+    sdss_fields,
+    sdss_mag_thresh,
+    minerva_spaces,
+    minerva_fields,
+    minerva_mag_thresh,
+    run_label,
+    savedir,
+    tag="cc",
+    plt_show=True,
+    figsize=(7.1, 3.4),
+):
+    labelsize = 9
+    fontsize = 10
+
+    panels = _combined_panels(
+        ran_key,
+        param_collection,
+        feniks_data,
+        feniks_fields,
+        feniks_mag_thresh,
+        sdss_data,
+        sdss_fields,
+        sdss_mag_thresh,
+        minerva_spaces,
+        minerva_fields,
+        minerva_mag_thresh,
+    )
+    ncols = max(p[1] for p in panels) + 1
+
+    fig, ax = plt.subplots(
+        2, ncols, figsize=figsize, constrained_layout=True, squeeze=False
+    )
+    fig.get_layout_engine().set(h_pad=0.0, wspace=0.05, hspace=0.05)
+    for a in ax.ravel():
+        a.axis("off")
+
+    for r, c, name, title, space in panels:
+        a = ax[r][c]
+        a.axis("on")
+        a.set_title(title, fontsize=fontsize, y=0.99)
+        a.text(
+            0.05,
+            0.95,
+            name,
+            transform=a.transAxes,
+            ha="left",
+            va="top",
+            fontsize=labelsize,
+        )
+        xlabel, ylabel = parse_color_labels(type(space).__name__)
+        qm = plot_density(
+            space.bin_lo,
+            space.bin_hi,
+            space.N_data / space.vol_mpc3_data,
+            a,
+            xlabel,
+            ylabel,
+            dusk,
+            fontsize=fontsize,
+            n_model=space.N_model / space.vol_mpc3_model,
+        )
+        _style_ax(a, labelsize)
+
+    cax = ax[1][-1].inset_axes([0, 0.3, 1, 0.1])
+    cbar = fig.colorbar(qm, cax=cax, orientation="horizontal")
+    edges = np.asarray(qm.levels)[1:]
+    cbar.ax.set_xlim(edges[0], edges[-1])
+    cbar.set_ticks(0.5 * (edges[:-1] + edges[1:]))
+    cbar.set_ticklabels([r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
+    cbar.ax.tick_params(labelsize=labelsize, direction="in", length=0)
+
+    ax[1][-1].legend(
+        handles=[
+            mpatches.Patch(color=dusk(0.7), alpha=0.5, label="data"),
+            mlines.Line2D(
+                [],
+                [],
+                color=dusk(0.7),
+                linewidth=1.5,
+                linestyle="dashed",
+                alpha=0.9,
+                label="diffsky",
+            ),
+        ],
+        loc="upper center",
+        frameon=False,
+        fontsize=fontsize,
+    )
+    fig.savefig(f"{savedir}/{run_label}_{tag}_grid.png", dpi=600)
+    if plt_show:
+        plt.show()
+    plt.close()
+
+
+def plot_cc_or_cm_grid_raw(
+    ran_key,
+    param_collection,
+    feniks_data,
+    feniks_fields,
+    feniks_mag_thresh,
+    sdss_data,
+    sdss_fields,
+    sdss_mag_thresh,
+    minerva_spaces,
+    minerva_fields,
+    minerva_mag_thresh,
+    run_label,
+    savedir,
+    tag="cc",
+    plt_show=True,
+    figsize=(7.1, 3.4),
+):
+    labelsize = 9
+    fontsize = 10
+
+    panels = _combined_panels(
+        ran_key,
+        param_collection,
+        feniks_data,
+        feniks_fields,
+        feniks_mag_thresh,
+        sdss_data,
+        sdss_fields,
+        sdss_mag_thresh,
+        minerva_spaces,
+        minerva_fields,
+        minerva_mag_thresh,
+    )
+    ncols = max(p[1] for p in panels) + 1
+
+    n_data = [p[4].N_data / p[4].vol_mpc3_data for p in panels]
+    n_model = [p[4].N_model / p[4].vol_mpc3_model for p in panels]
+    data_vals = np.concatenate([np.ravel(n) for n in n_data])
+    norm = LogNorm(data_vals.min(), data_vals.max())
+
+    for label, suffix, densities in (
+        ("data", "data", n_data),
+        ("diffsky", "model", n_model),
+    ):
+        fig, ax = plt.subplots(
+            2, ncols, figsize=figsize, constrained_layout=True, squeeze=False
+        )
+        fig.get_layout_engine().set(w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05)
+        for a in ax.ravel():
+            a.axis("off")
+
+        for (r, c, name, title, space), n in zip(panels, densities):
+            a = ax[r][c]
+            a.axis("on")
+            a.set_title(title, fontsize=fontsize, y=1.0, pad=3)
+            a.text(
+                0.05,
+                0.95,
+                name,
+                transform=a.transAxes,
+                ha="left",
+                va="top",
+                fontsize=labelsize,
+            )
+            xlabel, ylabel = parse_color_labels(type(space).__name__)
+            qm = plot_density_raw(
+                space.bin_lo, space.bin_hi, n, a, xlabel, ylabel, dusk, norm=norm
+            )
+            _style_ax(a, labelsize)
+
+        cax = ax[1][-1].inset_axes([0.05, 0.45, 0.9, 0.1])
+        cbar = fig.colorbar(qm, cax=cax, orientation="horizontal", extend="both")
+        cbar.set_label(r"$n\ [\mathrm{Mpc}^{-3}]$", fontsize=fontsize)
+        cbar.ax.tick_params(labelsize=labelsize)
+
+        ax[1][-1].text(
+            0.5,
+            0.85,
+            label,
+            transform=ax[1][-1].transAxes,
+            ha="center",
+            va="center",
+            fontsize=fontsize,
+        )
+        fig.savefig(f"{savedir}/{run_label}_{tag}_grid_raw_{suffix}.png", dpi=600)
+        if plt_show:
+            plt.show()
+        plt.close()
+
+
 def _find_parent(spaces, field, z):
     for sp in spaces:
         s = getattr(sp, field, None)
@@ -201,8 +442,8 @@ def plot_density(
             xc,
             yc,
             Zm,
-            levels=levels_m if model_own_levels else levels,
-            colors=cmap.colors,
+            levels=(levels_m if model_own_levels else levels)[1:-1],
+            colors=cmap.colors[1:],
             linewidths=1.5,
             linestyles="dashed",
         )
@@ -273,9 +514,10 @@ def plot_cc_cm_grid(
     cbar = fig.colorbar(
         qm, ax=ax.ravel().tolist(), location="right", shrink=1, aspect=40, pad=0.01
     )
-    edges = np.asarray(qm.levels)
+    edges = np.asarray(qm.levels)[1:]
+    cbar.ax.set_ylim(edges[0], edges[-1])
     cbar.set_ticks(0.5 * (edges[:-1] + edges[1:]))
-    cbar.set_ticklabels([r"$>3\sigma$", r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
+    cbar.set_ticklabels([r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
     cbar.ax.tick_params(
         labelsize=labelsize, labelleft=False, labelright=True, direction="in", length=0
     )
@@ -469,11 +711,10 @@ def plot_condccd_grid(
                 aspect=40,
                 pad=0.01,
             )
-            edges = np.asarray(qm.levels)
+            edges = np.asarray(qm.levels)[1:]
+            cbar.ax.set_ylim(edges[0], edges[-1])
             cbar.set_ticks(0.5 * (edges[:-1] + edges[1:]))
-            cbar.set_ticklabels(
-                [r"$>3\sigma$", r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"]
-            )
+            cbar.set_ticklabels([r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
             cbar.ax.tick_params(
                 labelsize=labelsize,
                 labelleft=False,
@@ -624,7 +865,7 @@ def plot_cc_cm_grid_minerva(
     run_label,
     savedir,
     plt_show=True,
-    figsize=(7.1, 3.4),
+    figsize=(7.1, 1.8),
     tag="",
     ncols=None,
 ):
@@ -640,7 +881,7 @@ def plot_cc_cm_grid_minerva(
         nrows, n_cols, figsize=figsize, constrained_layout=True, squeeze=False
     )
     fig.get_layout_engine().set(
-        h_pad=0.0, wspace=0.05, hspace=0.05, rect=(0, 0, 1, 0.925)
+        w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05, rect=(0, 0, 1, 0.90)
     )
     for a in ax.ravel():
         a.axis("off")
@@ -688,9 +929,10 @@ def plot_cc_cm_grid_minerva(
     cbar = fig.colorbar(
         qm, ax=ax.ravel().tolist(), location="right", shrink=1, aspect=40, pad=0.01
     )
-    edges = np.asarray(qm.levels)
+    edges = np.asarray(qm.levels)[1:]
+    cbar.ax.set_ylim(edges[0], edges[-1])
     cbar.set_ticks(0.5 * (edges[:-1] + edges[1:]))
-    cbar.set_ticklabels([r"$>3\sigma$", r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
+    cbar.set_ticklabels([r"$3\sigma$", r"$2\sigma$", r"$1\sigma$"])
     cbar.ax.tick_params(
         labelsize=labelsize, labelleft=False, labelright=True, direction="in", length=0
     )
@@ -730,7 +972,7 @@ def plot_cc_cm_grid_raw_minerva(
     run_label,
     savedir,
     plt_show=True,
-    figsize=(7.1, 3.4),
+    figsize=(7.1, 1.8),
     tag="",
     ncols=None,
 ):
@@ -770,7 +1012,9 @@ def plot_cc_cm_grid_raw_minerva(
         fig, ax = plt.subplots(
             nrows, n_cols, figsize=figsize, constrained_layout=True, squeeze=False
         )
-        fig.get_layout_engine().set(w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05)
+        fig.get_layout_engine().set(
+            w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05, rect=(0, 0, 1, 0.96)
+        )
         for a in ax.ravel():
             a.axis("off")
 

@@ -5,7 +5,9 @@ from pathlib import Path
 import jax.numpy as jnp
 import numpy as np
 import yaml
+from diffsky.experimental.inference import utils
 from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
+from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
 from diffsky.param_utils.load_calib_params import load_param_collection
 from diffsky.param_utils.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
 from diffsky.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
@@ -42,11 +44,13 @@ from diffhtwo.experimental.diagnostics.plot_contour import (
     plot_cc_cm_grid_minerva,
     plot_cc_cm_grid_raw,
     plot_cc_cm_grid_raw_minerva,
+    plot_cc_or_cm_grid,
     plot_condccd_grid,
     plot_condccd_grid_raw,
 )
 from diffhtwo.experimental.diagnostics.plot_ex_situ_frac import plot_ex_situ_frac_z0
 from diffhtwo.experimental.diagnostics.plot_fq import plot_fq
+from diffhtwo.experimental.diagnostics.plot_ha_uv_lf import plot_ha_uv_lf
 from diffhtwo.experimental.diagnostics.plot_halpha import (
     plot_halpha,
     plot_halpha_insitu_exsitu,
@@ -147,8 +151,21 @@ if __name__ == "__main__":
         model_nicknames = [model_nickname_cfg]
 
     for model_nickname in model_nicknames:
-        pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_param_collection.hdf5"
-        param_collection_fit = load_param_collection(pf)
+        pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_hmc_param_collection.hdf5"
+        param_collection_samples = load_param_collection(pf)
+        samples = utils.unpack_nested_samples(param_collection_samples)
+        param_collection_fit = samples[1 * 5000 + 3332]
+
+        u_coll = dpwm.get_u_param_collection_from_param_collection(
+            *param_collection_fit
+        )
+        u_flat = dpwm.unroll_u_param_collection_into_flat_array(*u_coll)
+
+        d = np.load(
+            "/Users/kumail/diffdir/inference/run400/halo0/run400_diffstarpop+spspop+merging.npz"
+        )
+        for k in d.files:
+            print(k, float(getattr(u_flat, k)), float(d[k][1, 3332]))
 
         if cfg["defaults"]["diffstarpop"]:
             param_collection_fit = param_collection_fit._replace(
@@ -188,19 +205,38 @@ if __name__ == "__main__":
         if model_nickname_cfg.endswith("ep"):
             run_label += f"ep{model_nickname.rsplit('ep', 1)[1]}"
 
-        # get ssp data
-        ssp_data = load_ssp_templates(fn=ssp_filename)
-        ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
-        halpha_wave_aa = ssp_data.ssp_emline_wave[0]
+        # ssp data_ha
+        ssp_data_ha = load_ssp_templates(fn=ssp_filename)
+        ssp_data_ha = lemi.get_subset_emline_data(ssp_data_ha, ["Ba_alpha_6563"])
+        halpha_wave_aa = ssp_data_ha.ssp_emline_wave[0]
+        line_wave_table_ha = jnp.array(ssp_data_ha.ssp_emline_wave)
+
+        # ssp data_uv
+        ssp_data_uv = load_ssp_templates(fn=ssp_filename)
+        ssp_data_uv = append_uv_luminosity_to_ssp_data(ssp_data_uv)
+        ssp_data_uv = lemi.get_subset_emline_data(ssp_data_uv, ["UV"])
+        line_wave_table_uv = jnp.array(ssp_data_uv.ssp_emline_wave)
+
+        # ssp data_ha_uv
+        ssp_data_ha_uv = load_ssp_templates(fn=ssp_filename)
+        ssp_data_ha_uv = append_uv_luminosity_to_ssp_data(ssp_data_ha_uv)
+        ssp_data_ha_uv = lemi.get_subset_emline_data(
+            ssp_data_ha_uv, ["Ba_alpha_6563", "UV"]
+        )
+        line_wave_table_ha_uv = jnp.array(ssp_data_ha_uv.ssp_emline_wave)
 
         ran_key = jran.key(0)
         minerva_d_mag_1d = 0.5
+        feniks_d_mag_2d = 0.2
+        sdss_d_mag_2d = 0.1
+        minerva_d_mag_2d = 0.3
         d_mag_1d = 0.5
         feniks = load_feniks.get_feniks_data(
             feniks_drn,
             ran_key,
-            ssp_data,
+            ssp_data_ha,
             d_mag_1d=d_mag_1d,
+            d_mag_2d=feniks_d_mag_2d,
             num_halos=num_halos,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
@@ -231,9 +267,10 @@ if __name__ == "__main__":
         sdss = load_sdss.get_sdss_data(
             sdss_drn,
             ran_key,
-            ssp_data,
+            ssp_data_ha,
             spaces_at_z=sdss_spaces_at_z,
             d_mag_1d=d_mag_1d,
+            d_mag_2d=sdss_d_mag_2d,
             num_halos=num_halos,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
@@ -252,8 +289,9 @@ if __name__ == "__main__":
         minerva = load_minerva.get_minerva_phot(
             minerva_drn,
             ran_key,
-            ssp_data,
+            ssp_data_ha,
             d_mag_1d=minerva_d_mag_1d,
+            d_mag_2d=minerva_d_mag_2d,
             num_halos=num_halos,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
@@ -286,25 +324,20 @@ if __name__ == "__main__":
         if cfg["plots"]["plot_uv"]:
             print("Generating UV plots...")
 
-            ssp_data_uv = load_ssp_templates(fn=ssp_filename)
-            ssp_data_uv = append_uv_luminosity_to_ssp_data(ssp_data_uv)
-            ssp_data_uv = lemi.get_subset_emline_data(ssp_data_uv, ["UV"])
-            line_wave_table_uv = jnp.array(ssp_data_uv.ssp_emline_wave)
-
-            plot_uvlf(
-                ran_key,
-                param_collection_fit,
-                line_wave_table_uv,
-                ssp_data_uv,
-                sdss.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                cfg["bouwens21_drn"],
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                num_halos=num_halos * 2,
-                plt_show=False,
-            )
+            # plot_uvlf(
+            #     ran_key,
+            #     param_collection_fit,
+            #     line_wave_table_uv,
+            #     ssp_data_uv,
+            #     sdss.filter_info.tcurves,
+            #     run_label,
+            #     fit_diagnostics_save_drn,
+            #     cfg["bouwens21_drn"],
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     num_halos=num_halos * 2,
+            #     plt_show=False,
+            # )
 
             zbins_uv_mstar = [
                 (0.3, 0.5),
@@ -372,7 +405,7 @@ if __name__ == "__main__":
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
                 lgmp_max=lgmp_max,
-                area_scale_down=0.1,
+                area_scale_down=2,
                 plt_show=False,
             )
 
@@ -390,6 +423,24 @@ if __name__ == "__main__":
             #     lgmp_max=12.5,
             #     plt_show=False,
             # )
+        if cfg["plots"]["plot_ha_uv_lf"]:
+            print("Generating Ha and UV LFs...")
+            plot_ha_uv_lf(
+                ran_key,
+                minerva_halpha_drn,
+                cfg["bouwens21_drn"],
+                param_collection_fit,
+                ssp_data_ha,
+                halpha_wave_aa,
+                ssp_data_uv,
+                sdss.filter_info.tcurves,
+                run_label,
+                fit_diagnostics_save_drn,
+                num_halos=num_halos,
+                lgmp_min=lgmp_min,
+                lgmp_max=lgmp_max,
+                plt_show=False,
+            )
 
         if cfg["plots"]["plot_exsitu_frac_z0"]:
             print("Generating ex_situ_frac_z0 plot...")
@@ -397,7 +448,7 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 num_halos,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 run_label,
                 fit_diagnostics_save_drn,
@@ -409,12 +460,24 @@ if __name__ == "__main__":
 
         if cfg["plots"]["plot_smhm"]:
             print("Generating SMHM plots...")
+            zbins_smhm = np.array(
+                [
+                    [0.02, 0.2],
+                    [0.2, 0.5],
+                    [0.5, 1.0],
+                    [1.0, 2.0],
+                    [2.0, 3.0],
+                    [3.0, 4.0],
+                    [4.0, 5.0],
+                    [5.0, 6.5],
+                ]
+            )
             plot_smhm(
                 ran_key,
                 param_collection_fit,
-                zbins,
+                zbins_smhm,
                 num_halos,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 run_label,
                 fit_diagnostics_save_drn,
@@ -427,7 +490,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     param_collection_fit,
             #     num_halos,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     run_label,
             #     fit_diagnostics_save_drn,
@@ -441,7 +504,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     param_collection_fit,
             #     num_halos,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     run_label,
             #     fit_diagnostics_save_drn,
@@ -451,19 +514,19 @@ if __name__ == "__main__":
             #     plt_show=False,
             # )
 
-            plot_smhm_hexbin(
-                ran_key,
-                param_collection_fit,
-                zbins,
-                num_halos,
-                ssp_data,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
+            # plot_smhm_hexbin(
+            #     ran_key,
+            #     param_collection_fit,
+            #     zbins,
+            #     num_halos,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     run_label,
+            #     fit_diagnostics_save_drn,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
 
         if cfg["plots"]["plot_fq"]:
             print("Generating fq plots...")
@@ -472,7 +535,7 @@ if __name__ == "__main__":
                 param_collection_fit,
                 zbins,
                 num_halos,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 run_label,
                 fq_drn,
@@ -491,7 +554,7 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     zbins,
             #     num_halos,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     "diffsky",
             #     fit_diagnostics_save_drn,
@@ -503,7 +566,7 @@ if __name__ == "__main__":
                 param_collection_fit,
                 zbins,
                 num_halos,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 run_label,
                 fit_diagnostics_save_drn,
@@ -518,7 +581,7 @@ if __name__ == "__main__":
                 param_collection_fit,
                 0.02,
                 6.0,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 run_label,
                 fit_diagnostics_save_drn,
@@ -529,18 +592,12 @@ if __name__ == "__main__":
             )
         if cfg["plots"]["plot_fburst_ha_uv"]:
             print("Generating lgfburst ha uv plot...")
-            ssp_data_ha_uv = load_ssp_templates(fn=ssp_filename)
-            ssp_data_ha_uv = append_uv_luminosity_to_ssp_data(ssp_data_ha_uv)
-            ssp_data_ha_uv = lemi.get_subset_emline_data(
-                ssp_data_ha_uv, ["Ba_alpha_6563", "UV"]
-            )
-            line_wave_table_ha_uv = jnp.array(ssp_data_ha_uv.ssp_emline_wave)
             plot_lgfburst_ha_uv(
                 ran_key,
                 param_collection_fit,
                 0.02,
                 6.0,
-                ssp_data,
+                ssp_data_ha_uv,
                 feniks.filter_info.tcurves,
                 line_wave_table_ha_uv,
                 run_label,
@@ -555,9 +612,9 @@ if __name__ == "__main__":
                 param_collection_fit,
                 0.02,
                 6.0,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
-                line_wave_table_ha_uv,
+                line_wave_table_ha,
                 run_label,
                 fit_diagnostics_save_drn,
                 num_halos=num_halos,
@@ -580,7 +637,7 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 zbins_b_ratio,
-                ssp_data,
+                ssp_data_ha,
                 sdss.filter_info.tcurves,
                 run_label,
                 fit_diagnostics_save_drn,
@@ -592,12 +649,7 @@ if __name__ == "__main__":
 
         if cfg["plots"]["plot_halpha_uv_ratio"]:
             print("Generating H-alpha-to-UV ratio plot...")
-            ssp_data_ha_uv = load_ssp_templates(fn=ssp_filename)
-            ssp_data_ha_uv = append_uv_luminosity_to_ssp_data(ssp_data_ha_uv)
-            ssp_data_ha_uv = lemi.get_subset_emline_data(
-                ssp_data_ha_uv, ["Ba_alpha_6563", "UV"]
-            )
-            line_wave_table_ha_uv = jnp.array(ssp_data_ha_uv.ssp_emline_wave)
+
             plot_halpha_uv_ratio(
                 ran_key,
                 0.2,
@@ -642,6 +694,77 @@ if __name__ == "__main__":
                 plt_show=False,
             )
 
+        if cfg["plots"]["plot_color_contours"]:
+            print("Generating SDSS/FENIKS/MINERVA ccd plot...")
+            sdss_ccd_fields = [
+                ((0.02, 0.2), "ccd_Gr_ri"),
+            ]
+            feniks_ccd_fields = [
+                ((0.4, 0.7), "ccd_Gr_ri"),
+                ((0.7, 1.0), "ccd_Rz_zJ"),
+                ((1.0, 1.5), "ccd_Rz_zJ"),
+                ((1.5, 2.0), "ccd_ZJ_JH"),
+            ]
+            minerva_ccd_fields = [
+                ((2.0, 3.0), "ccd_F115wF200w_F200wF356w"),
+                ((3.0, 4.0), "ccd_F150wF277w_F277wF444w"),
+                ((4.0, 5.0), "ccd_F200wF277w_F277wF444w"),
+                ((5.0, 6.5), "ccd_F277wF356w_F356wF444w"),
+            ]
+
+            plot_cc_or_cm_grid(
+                ran_key,
+                param_collection_fit,
+                feniks.spaces,
+                feniks_ccd_fields,
+                feniks.filter_info.mag_thresh,
+                sdss.spaces,
+                sdss_ccd_fields,
+                sdss.filter_info.mag_thresh,
+                minerva.spaces,
+                minerva_ccd_fields,
+                minerva.filter_info.mag_thresh,
+                run_label,
+                fit_diagnostics_save_drn,
+                tag="ccd",
+                plt_show=False,
+            )
+
+            print("Generating SDSS/FENIKS/MINERVA cmd plot...")
+            sdss_cmd_fields = [
+                ((0.02, 0.2), "cmd_R_gr"),
+            ]
+            feniks_cmd_fields = [
+                ((0.4, 0.7), "cmd_K_gr"),
+                ((0.7, 1.0), "cmd_K_rz"),
+                ((1.0, 1.5), "cmd_K_rz"),
+                ((1.5, 2.0), "cmd_K_gr"),
+            ]
+            minerva_cmd_fields = [
+                ((2.0, 3.0), "cmd_F356w_F115wF356w"),
+                ((3.0, 4.0), "cmd_F356w_F150wF356w"),
+                ((4.0, 5.0), "cmd_F444w_F150wF444w"),
+                ((5.0, 6.5), "cmd_F444w_F115wF444w"),
+            ]
+
+            plot_cc_or_cm_grid(
+                ran_key,
+                param_collection_fit,
+                feniks.spaces,
+                feniks_cmd_fields,
+                feniks.filter_info.mag_thresh,
+                sdss.spaces,
+                sdss_cmd_fields,
+                sdss.filter_info.mag_thresh,
+                minerva.spaces,
+                minerva_cmd_fields,
+                minerva.filter_info.mag_thresh,
+                run_label,
+                fit_diagnostics_save_drn,
+                tag="cmd",
+                plt_show=False,
+            )
+
         """
         Plot HiZELS
         """
@@ -651,7 +774,7 @@ if __name__ == "__main__":
             hizels = load_hizels.get_hizels_data(
                 hizels_drn,
                 ran_key,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 halpha_wave_aa,
                 lgmp_min=lgmp_min,
@@ -663,7 +786,7 @@ if __name__ == "__main__":
                 ran_key,
                 hizels_drn,
                 param_collection_fit,
-                ssp_data,
+                ssp_data_ha,
                 feniks.filter_info.tcurves,
                 halpha_wave_aa,
                 hizels_label,
@@ -679,7 +802,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels_drn,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -697,7 +820,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -713,7 +836,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -729,7 +852,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -744,7 +867,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -760,7 +883,7 @@ if __name__ == "__main__":
             #     ran_key,
             #     hizels,
             #     param_collection_fit,
-            #     ssp_data,
+            #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
             #     halpha_wave_aa,
             #     hizels_label,
@@ -779,7 +902,7 @@ if __name__ == "__main__":
                     ran_key,
                     param_collection_fit,
                     zbins_ha_mstar,
-                    ssp_data,
+                    ssp_data_ha,
                     sdss.filter_info.tcurves,
                     halpha_wave_aa,
                     num_halos * int(len(zbins_ha_mstar) / 2),
@@ -886,7 +1009,7 @@ if __name__ == "__main__":
                 feniks_cond = load_feniks.get_feniks_data(
                     feniks_drn,
                     ran_key,
-                    ssp_data,
+                    ssp_data_ha,
                     num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
@@ -911,7 +1034,7 @@ if __name__ == "__main__":
                     0.4,
                     2.0,
                     feniks,
-                    ssp_data,
+                    ssp_data_ha,
                     run_label,
                     fit_diagnostics_save_drn,
                     sky_area_degsq=sky_area_degsq,
@@ -925,7 +1048,7 @@ if __name__ == "__main__":
                 plot_uvj(
                     ran_key,
                     param_collection_fit,
-                    ssp_data,
+                    ssp_data_ha,
                     feniks_drn,
                     feniks_label,
                     fit_diagnostics_save_drn,
@@ -953,7 +1076,7 @@ if __name__ == "__main__":
                     plot_hod_sm_thresh(
                         ran_key,
                         param_collection_fit,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         z_min,
                         z_max,
@@ -973,7 +1096,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         feniks.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         feniks_label,
                         fit_diagnostics_save_drn,
@@ -991,7 +1114,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         feniks.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         feniks_label,
                         fit_diagnostics_save_drn,
@@ -1021,7 +1144,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         feniks.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         feniks_label,
                         fit_diagnostics_save_drn,
@@ -1039,7 +1162,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         feniks.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         feniks_label,
                         fit_diagnostics_save_drn,
@@ -1056,7 +1179,7 @@ if __name__ == "__main__":
                     #     z_min,
                     #     z_max,
                     #     feniks.dataset_dim_labels,
-                    #     ssp_data,
+                    #     ssp_data_ha,
                     #     tcurves,
                     #     feniks_label + "_weighted",
                     #     fit_diagnostics_save_drn,
@@ -1073,7 +1196,7 @@ if __name__ == "__main__":
                         param_collection_fit,
                         z_min,
                         z_max,
-                        ssp_data,
+                        ssp_data_ha,
                         feniks.filter_info.tcurves,
                         feniks_label,
                         fit_diagnostics_save_drn,
@@ -1120,7 +1243,7 @@ if __name__ == "__main__":
                 sdss_cond = load_sdss.get_sdss_data(
                     sdss_drn,
                     ran_key,
-                    ssp_data,
+                    ssp_data_ha,
                     num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
@@ -1144,7 +1267,7 @@ if __name__ == "__main__":
                     0.05,
                     0.3,
                     sdss,
-                    ssp_data,
+                    ssp_data_ha,
                     run_label,
                     run_label2,
                     fit_diagnostics_save_drn,
@@ -1162,7 +1285,7 @@ if __name__ == "__main__":
                     0.05,
                     0.3,
                     sdss,
-                    ssp_data,
+                    ssp_data_ha,
                     run_label,
                     run_label2,
                     fit_diagnostics_save_drn,
@@ -1180,7 +1303,7 @@ if __name__ == "__main__":
                 #     0.05,
                 #     0.3,
                 #     sdss,
-                #     ssp_data,
+                #     ssp_data_ha,
                 #     run_label,
                 #     run_label2,
                 #     fit_diagnostics_save_drn,
@@ -1200,7 +1323,7 @@ if __name__ == "__main__":
             #         sdss_zbins[0][0],
             #         sdss_zbins[-1][-1],
             #         num_halos,
-            #         ssp_data,
+            #         ssp_data_ha,
             #         fit_diagnostics_save_drn,
             #         plt_show=False,
             #     )
@@ -1229,7 +1352,7 @@ if __name__ == "__main__":
                     plot_hod_sm_thresh(
                         ran_key,
                         param_collection_fit,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         z_min,
                         z_max,
@@ -1249,7 +1372,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         sdss.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         sdss_label,
                         fit_diagnostics_save_drn,
@@ -1267,7 +1390,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         sdss.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         sdss_label,
                         fit_diagnostics_save_drn,
@@ -1297,7 +1420,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         sdss.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         sdss_label,
                         fit_diagnostics_save_drn,
@@ -1315,7 +1438,7 @@ if __name__ == "__main__":
                         z_min,
                         z_max,
                         sdss.dataset_dim_labels,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         sdss_label,
                         fit_diagnostics_save_drn,
@@ -1332,7 +1455,7 @@ if __name__ == "__main__":
                         param_collection_fit,
                         z_min,
                         z_max,
-                        ssp_data,
+                        ssp_data_ha,
                         sdss.filter_info.tcurves,
                         sdss_label,
                         fit_diagnostics_save_drn,
@@ -1347,7 +1470,7 @@ if __name__ == "__main__":
             minerva = load_minerva.get_minerva_phot(
                 minerva_drn,
                 ran_key,
-                ssp_data,
+                ssp_data_ha,
                 d_mag_1d=minerva_d_mag_1d,
                 num_halos=num_halos,
                 lgmp_min=lgmp_min,
@@ -1369,7 +1492,7 @@ if __name__ == "__main__":
                 minerva_cond = load_minerva.get_minerva_phot(
                     minerva_drn,
                     ran_key,
-                    ssp_data,
+                    ssp_data_ha,
                     num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
@@ -1392,26 +1515,26 @@ if __name__ == "__main__":
                     ((4.0, 5.0), ("ccd_F200wF277w_F277wF444w", "cmd_F444w_F150wF444w")),
                     ((5.0, 6.5), ("ccd_F277wF356w_F356wF444w", "cmd_F444w_F115wF444w")),
                 ]
-                plot_cc_cm_grid_raw_minerva(
-                    ran_key,
-                    param_collection_fit,
-                    minerva.spaces,
-                    fields,
-                    minerva.filter_info.mag_thresh,
-                    run_label + "_hi_z",
-                    fit_diagnostics_save_drn,
-                    plt_show=False,
-                )
-                plot_cc_cm_grid_minerva(
-                    ran_key,
-                    param_collection_fit,
-                    minerva.spaces,
-                    fields,
-                    minerva.filter_info.mag_thresh,
-                    run_label + "_hi_z",
-                    fit_diagnostics_save_drn,
-                    plt_show=False,
-                )
+                # plot_cc_cm_grid_raw_minerva(
+                #     ran_key,
+                #     param_collection_fit,
+                #     minerva.spaces,
+                #     fields,
+                #     minerva.filter_info.mag_thresh,
+                #     run_label + "_hi_z",
+                #     fit_diagnostics_save_drn,
+                #     plt_show=False,
+                # )
+                # plot_cc_cm_grid_minerva(
+                #     ran_key,
+                #     param_collection_fit,
+                #     minerva.spaces,
+                #     fields,
+                #     minerva.filter_info.mag_thresh,
+                #     run_label + "_hi_z",
+                #     fit_diagnostics_save_drn,
+                #     plt_show=False,
+                # )
 
                 emitter_spaces = [
                     # ((1.03, 1.25), ["cmd_F140m_F150wF140m"]),
@@ -1432,7 +1555,7 @@ if __name__ == "__main__":
                     run_label + "_hi_z",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=4,
+                    ncols=5,
                     tag="_emitters",
                 )
                 plot_cc_cm_grid_minerva(
@@ -1444,7 +1567,7 @@ if __name__ == "__main__":
                     run_label + "_hi_z",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=4,
+                    ncols=5,
                     tag="_emitters",
                 )
 
@@ -1454,7 +1577,7 @@ if __name__ == "__main__":
                     ran_key,
                     minerva_halpha_drn,
                     param_collection_fit,
-                    ssp_data,
+                    ssp_data_ha,
                     halpha_wave_aa,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -1471,7 +1594,7 @@ if __name__ == "__main__":
                     ran_key,
                     param_collection_fit,
                     zbins_ha_mstar,
-                    ssp_data,
+                    ssp_data_ha,
                     sdss.filter_info.tcurves,
                     halpha_wave_aa,
                     num_halos * int(len(zbins_ha_mstar) / 2),
