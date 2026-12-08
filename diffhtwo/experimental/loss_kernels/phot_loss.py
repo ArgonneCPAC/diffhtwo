@@ -3,7 +3,7 @@ from jax import lax
 
 from ..kernels.N_phot import add_N_model_to_spaces
 from ..param_utils import get_param_collection_from_u_theta
-from .loss_functions import poisson_loss
+from .loss_functions import negbinom_nll
 
 
 @jjit
@@ -28,11 +28,11 @@ def get_phot_loss_2d_multiz(sed_key, param_collection, data, mag_thresh):
             for space in spaces:
                 phot_loss_2d += lax.cond(
                     space.fit,
-                    # lambda sp=space: poisson_loss(
+                    # lambda sp=space: poisson_nll(
                     #     sp.N_model / sp.vol_mpc3_model,
                     #     sp.N_data / sp.vol_mpc3_data,
                     # ),
-                    lambda sp=space: poisson_loss(
+                    lambda sp=space: negbinom_nll(
                         sp.N_model * sp.vol_mpc3_data / sp.vol_mpc3_model,
                         sp.N_data,
                     ),

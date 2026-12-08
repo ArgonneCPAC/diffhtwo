@@ -151,21 +151,24 @@ if __name__ == "__main__":
         model_nicknames = [model_nickname_cfg]
 
     for model_nickname in model_nicknames:
-        pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_hmc_param_collection.hdf5"
-        param_collection_samples = load_param_collection(pf)
-        samples = utils.unpack_nested_samples(param_collection_samples)
-        param_collection_fit = samples[1 * 5000 + 3332]
+        # pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_hmc_param_collection.hdf5"
+        # param_collection_samples = load_param_collection(pf)
+        # samples = utils.unpack_nested_samples(param_collection_samples)
+        # param_collection_fit = samples[1 * 5000 + 3332]
 
-        u_coll = dpwm.get_u_param_collection_from_param_collection(
-            *param_collection_fit
-        )
-        u_flat = dpwm.unroll_u_param_collection_into_flat_array(*u_coll)
+        # u_coll = dpwm.get_u_param_collection_from_param_collection(
+        #     *param_collection_fit
+        # )
+        # u_flat = dpwm.unroll_u_param_collection_into_flat_array(*u_coll)
 
-        d = np.load(
-            "/Users/kumail/diffdir/inference/run400/halo0/run400_diffstarpop+spspop+merging.npz"
-        )
-        for k in d.files:
-            print(k, float(getattr(u_flat, k)), float(d[k][1, 3332]))
+        # d = np.load(
+        #     "/Users/kumail/diffdir/inference/run400/halo0/run400_diffstarpop+spspop+merging.npz"
+        # )
+        # for k in d.files:
+        #     print(k, float(getattr(u_flat, k)), float(d[k][1, 3332]))
+
+        pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_param_collection.hdf5"
+        param_collection_fit = load_param_collection(pf)
 
         if cfg["defaults"]["diffstarpop"]:
             param_collection_fit = param_collection_fit._replace(
