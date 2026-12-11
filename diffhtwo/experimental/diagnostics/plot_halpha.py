@@ -352,7 +352,7 @@ def plot_halpha(
             markersize=6,
             linestyle="none",
             lw=lw,
-            label=rf"Sobral+13 (fitted)",
+            label="Sobral+13 (fitted)",
         ),
         ax.errorbar(
             [],

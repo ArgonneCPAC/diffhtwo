@@ -7,7 +7,7 @@ import numpy as np
 from diffsky.burstpop import freqburst_mono
 from diffsky.burstpop.fburstpop_mono import get_fburst_from_fburstpop_params
 from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
-from matplotlib.colors import LogNorm, Normalize
+from matplotlib.colors import LogNorm
 from scipy.ndimage import gaussian_filter
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
