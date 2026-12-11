@@ -82,6 +82,7 @@ from diffhtwo.experimental.diagnostics.plot_phot import (
     plot_app_mag_funcs_sdss_feniks_minerva,
     plot_app_mag_pulls_sdss_feniks_minerva,
 )
+from diffhtwo.experimental.diagnostics.plot_q_func import plot_q_func
 from diffhtwo.experimental.diagnostics.plot_restframe_colors import plot_uvj
 from diffhtwo.experimental.diagnostics.plot_sat import plot_merging_sat_colors
 from diffhtwo.experimental.diagnostics.plot_satquench import (
@@ -131,6 +132,7 @@ if __name__ == "__main__":
     frac_ex_situ_lit_drn = cfg["frac_ex_situ_lit_drn"]
     fq_drn = cfg["fq_drn"]
     um_fq_drn = cfg["um_fq_drn"]
+    q_funcs_drn = cfg["q_funcs_drn"]
 
     ssp_filename = cfg["ssp_file"]
     fit_diagnostics_save_drn = cfg["fit_diagnostics_save_drn"]
@@ -567,6 +569,24 @@ if __name__ == "__main__":
                 run_label,
                 fq_drn,
                 um_fq_drn,
+                fit_diagnostics_save_drn,
+                lgmp_min=lgmp_min,
+                lgmp_max=lgmp_max,
+                plt_show=False,
+            )
+        if cfg["plots"]["plot_q_func"]:
+            print("Generating q_func plot...")
+            plot_q_func(
+                ran_key,
+                param_collection_fit,
+                2.0,
+                6.0,
+                0.2,
+                num_halos,
+                ssp_data_ha,
+                feniks.filter_info.tcurves,
+                run_label,
+                q_funcs_drn,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_max=lgmp_max,
