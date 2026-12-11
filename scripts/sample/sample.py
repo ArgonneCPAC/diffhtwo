@@ -138,6 +138,7 @@ if __name__ == "__main__":
     #     imm = res.covariance_matrix
     #     np.save(imm_path, imm)
     # assert imm.shape == (len(var_uparam_flat),) * 2
+
     imm = None
 
     if cfg["sample_fisher"]:
@@ -186,42 +187,6 @@ if __name__ == "__main__":
             init_key,
         )
 
-        # w = np.linalg.eigvalsh(imm)  # added: IMM eigenvalues
-        # print(
-        #     f"imm eig [{w.min():.3e}, {w.max():.3e}] cond {w.max()/w.min():.3e} asym {np.abs(imm - imm.T).max():.3e} {imm.dtype}"
-        # )  # added: PD / conditioning / symmetry
-
-        # bad0 = [
-        #     k
-        #     for k, v in var_uparam_flat._asdict().items()
-        #     if not np.all(np.isfinite(v))
-        # ]  # added: init uparams at bounds -> inf
-        # print("non-finite init uparams:", bad0)  # added
-
-        # vg = jax.jit(
-        #     jax.value_and_grad(
-        #         lambda x: hmc_post.flat_logposterior_fn(  # added: logp + grad fn
-        #             x,  # added
-        #             diffsky_params=uparam_flat,  # added
-        #             sdss_fitting_data=sdss_fitting_data,  # added
-        #             feniks_fitting_data=feniks_fitting_data,  # added
-        #             minerva_fitting_data=minerva_fitting_data,  # added
-        #             var_flat_idx=var_flat_idx,  # added
-        #             lik_key=lik_key,  # added
-        #         )
-        #     )
-        # )  # added
-        # for i in range(cfg["hmc_num_chains"]):  # added: check each chain start
-        #     x = jax.tree_util.tree_map(lambda a: a[i], chain_inits)  # added
-        #     lp, g = vg(x)  # added
-        #     badx = [
-        #         k for k, v in x._asdict().items() if not np.all(np.isfinite(v))
-        #     ]  # added: non-finite positions
-        #     badg = [
-        #         k for k, v in g._asdict().items() if not np.all(np.isfinite(v))
-        #     ]  # added: non-finite gradients
-        #     print(f"chain {i}: logp {lp}  bad x {badx}  bad grad {badg}")  # added
-
         # warmup
         print("HMC Warming up ...")
         warmup_states, step_sizes, warmup_info, imm_out = hmc.run_warmup(
@@ -237,6 +202,9 @@ if __name__ == "__main__":
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
+
+        print("imm_out:", type(imm_out))
+        print("devices:", jax.devices())
 
         # sampling
         print("HMC Sampling ...")

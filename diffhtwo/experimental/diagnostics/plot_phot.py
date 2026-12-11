@@ -339,6 +339,104 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
     plt.close(fig)
 
 
+def plot_app_mag_pulls_sdss_feniks_minerva(
+    ran_key,
+    param_collection,
+    sdss,
+    feniks,
+    minerva,
+    run_label,
+    savedir,
+    f=0.1,
+    ylim=8,
+    plt_show=True,
+):
+    rows = [
+        [
+            (survey, z_data, fields, dataset.filter_info.mag_thresh)
+            for survey, dataset in [("SDSS", sdss), ("FENIKS", feniks)]
+            for z_data, fields in fitted_spaces(dataset)
+        ],
+        [
+            ("JWST-MINERVA", z_data, fields, minerva.filter_info.mag_thresh)
+            for z_data, fields in fitted_spaces(minerva)
+        ],
+    ]
+    ncols = max(len(r) for r in rows)
+
+    bands = list(
+        dict.fromkeys(
+            field.removeprefix("md_")
+            for r in rows
+            for *_, fields, _ in r
+            for field in fields
+        )
+    )
+    color = dict(zip(bands, minerva_colors(len(bands))))
+
+    fig, ax = plt.subplots(
+        2,
+        ncols + 1,
+        figsize=(2.2 * ncols + 1.2, 5.5),
+        constrained_layout=True,
+        squeeze=False,
+        gridspec_kw=dict(width_ratios=[1] * ncols + [0.35]),
+    )
+
+    for i, row in enumerate(rows):
+        handles = {}
+        for a, (survey, z_data, fields, mag_thresh) in zip(ax[i], row):
+            model = add_N_model_to_spaces(ran_key, param_collection, z_data, mag_thresh)
+            z_fmt = ".2f" if survey == "SDSS" else ".1f"
+            a.set_title(
+                f"{survey}\n{float(model.z_min):{z_fmt}} < z < {float(model.z_max):.1f}",
+                fontsize=9,
+            )
+            a.axhspan(-1, 1, color="0.9", zorder=0)
+            a.axhline(0, color="k", lw=0.5)
+
+            for field in fields:
+                band = field.removeprefix("md_")
+                space = getattr(model, field)
+                x = ((space.bin_lo + space.bin_hi) / 2).ravel()
+                N_obs = np.asarray(space.N_data).ravel()
+                N_pred = np.asarray(
+                    space.N_model * space.vol_mpc3_data / space.vol_mpc3_model
+                ).ravel()
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    pull = (N_obs - N_pred) / np.sqrt(N_pred + f**2 * N_pred**2)
+                ok = np.isfinite(pull)
+                x, pull = x[ok], pull[ok]
+                out = np.abs(pull) > ylim
+                pull = np.clip(pull, -ylim, ylim)
+
+                (line,) = a.plot(x, pull, "o-", ms=2, lw=0.6, color=color[band])
+                a.plot(x[out], pull[out], "^", ms=4, mfc="none", color=color[band])
+                handles[band] = line
+
+            a.set_ylim(-ylim * 1.05, ylim * 1.05)
+            a.tick_params(direction="in", top=True, right=True, labelsize=8)
+
+        for a in ax[i, len(row) :]:
+            a.axis("off")
+        ax[i, -1].legend(
+            handles.values(),
+            handles.keys(),
+            loc="center left",
+            fontsize=7,
+            frameon=False,
+        )
+        ax[i, 0].set_ylabel(r"$(N_{\rm obs} - N_{\rm pred}) / \sigma$", fontsize=9)
+
+    fig.supxlabel("apparent magnitude [AB]", fontsize=10)
+    fig.suptitle(rf"$f = {f}$; open triangles clipped at $\pm{ylim}$", fontsize=10)
+    fig.savefig(f"{savedir}/{run_label}_app_mag_pulls_f{f}_fsm.png", dpi=400)
+
+    if plt_show:
+        plt.show()
+    plt.close(fig)
+
+
 def plot_app_mag_funcs_sdss_feniks(
     ran_key,
     param_collection,

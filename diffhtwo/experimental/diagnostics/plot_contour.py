@@ -1,4 +1,5 @@
 import re
+import warnings
 
 import matplotlib.lines as mlines
 import matplotlib.patches as mpatches
@@ -405,6 +406,23 @@ def sigma_levels(Z_lin, sigmas=(1, 2, 3)):
     return np.sort(flat[idx])
 
 
+def _strict_levels(levels):
+    if np.any(np.diff(levels) <= 0):
+        warnings.warn("Overlapping contour levels; shifting to keep them increasing.")
+        for i in range(1, len(levels)):
+            levels[i] = max(levels[i], np.nextafter(levels[i - 1], np.inf))
+    return levels
+
+
+def log_grid(dens, ix, iy, sigma=1.0, sigmas=(1, 2, 3)):
+    Z = np.zeros((iy.max() + 1, ix.max() + 1))
+    Z[iy, ix] = dens
+    Z = gaussian_filter(Z, sigma).clip(np.finfo(float).tiny)
+    logZ = np.log10(Z)
+    levels = [logZ.min(), *np.log10(sigma_levels(Z, sigmas)), logZ.max()]
+    return logZ, _strict_levels(levels)
+
+
 def plot_density(
     bin_lo,
     bin_hi,
@@ -425,19 +443,11 @@ def plot_density(
     xc = bin_lo[:, 0].min() + w[0] * (np.arange(shape[1]) + 0.5)
     yc = bin_lo[:, 1].min() + w[1] * (np.arange(shape[0]) + 0.5)
 
-    def log_grid(dens):
-        Z = np.zeros(shape)
-        Z[iy, ix] = dens
-        Z = gaussian_filter(Z, sigma).clip(np.finfo(float).tiny)
-        logZ = np.log10(Z)
-        levels = [logZ.min(), *np.log10(sigma_levels(Z, sigmas)), logZ.max()]
-        return logZ, levels
-
-    Z, levels = log_grid(n)
+    Z, levels = log_grid(n, ix, iy, sigma, sigmas)
     qm = ax.contourf(xc, yc, Z, levels=levels, colors=cmap.colors, alpha=0.5)
 
     if n_model is not None:
-        Zm, levels_m = log_grid(n_model)
+        Zm, levels_m = log_grid(n_model, ix, iy, sigma, sigmas)
         ax.contour(
             xc,
             yc,

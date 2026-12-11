@@ -5,7 +5,8 @@ from pathlib import Path
 import jax.numpy as jnp
 import numpy as np
 import yaml
-from diffsky.experimental.inference import utils
+
+# from diffsky.experimental.inference import utils
 from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
 from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
 from diffsky.param_utils.load_calib_params import load_param_collection
@@ -61,7 +62,10 @@ from diffhtwo.experimental.diagnostics.plot_halpha import (
     plot_halpha_sfr_single_z,
     plot_halpha_ssfr,
 )
-from diffhtwo.experimental.diagnostics.plot_halpha_mass import plot_halpha_mstar
+from diffhtwo.experimental.diagnostics.plot_halpha_mass import (
+    plot_ha_mhalo_mc,
+    plot_halpha_mstar,
+)
 from diffhtwo.experimental.diagnostics.plot_halpha_uv_ratio import (
     plot_halpha_uv_ratio,
     plot_halpha_uv_ratio_mass_z,
@@ -76,6 +80,7 @@ from diffhtwo.experimental.diagnostics.plot_phot import (
     plot_app_mag_funcs_minerva,
     plot_app_mag_funcs_sdss_feniks,
     plot_app_mag_funcs_sdss_feniks_minerva,
+    plot_app_mag_pulls_sdss_feniks_minerva,
 )
 from diffhtwo.experimental.diagnostics.plot_restframe_colors import plot_uvj
 from diffhtwo.experimental.diagnostics.plot_sat import plot_merging_sat_colors
@@ -84,15 +89,16 @@ from diffhtwo.experimental.diagnostics.plot_satquench import (
     plot_satquench_model,
 )
 from diffhtwo.experimental.diagnostics.plot_sfms import plot_sfms_hexbin
-from diffhtwo.experimental.diagnostics.plot_smhm import (
-    plot_smhm,
-    plot_smhm_cen_sat,
-    plot_smhm_hexbin,
-    plot_smhm_ratio_cen_sat,
-)
+
+# from diffhtwo.experimental.diagnostics.plot_smhm import (
+#     plot_smhm,
+#     plot_smhm_cen_sat,
+#     plot_smhm_hexbin,
+#     plot_smhm_ratio_cen_sat,
+# )
 from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_mhalo_density,
-    plot_uv_mhalo_density_mc,
+    plot_uv_mhalo_mc,
     plot_uv_mstar,
     plot_uv_mstar_density,
     plot_uv_scatter_mhalo,
@@ -324,6 +330,22 @@ if __name__ == "__main__":
                 label1="fit",
             )
 
+        if cfg["plots"]["plot_ha_mhalo"]:
+            print("Generating H-alpha Mhalo plots...")
+            plot_ha_mhalo_mc(
+                ran_key,
+                param_collection_fit,
+                sdss.filter_info.tcurves,
+                ssp_data_ha,
+                run_label,
+                fit_diagnostics_save_drn,
+                lgmp_min=lgmp_min,
+                lgmp_sub_min=lgmp_min,
+                lgmp_max=lgmp_max,
+                area_scale_factor=1,
+                plt_show=False,
+            )
+
         if cfg["plots"]["plot_uv"]:
             print("Generating UV plots...")
 
@@ -341,17 +363,6 @@ if __name__ == "__main__":
             #     num_halos=num_halos * 2,
             #     plt_show=False,
             # )
-
-            zbins_uv_mstar = [
-                (0.3, 0.5),
-                (0.7, 0.9),
-                (1.3, 1.7),
-                (2.0, 2.5),
-                (2.5, 3.5),
-                (3.5, 4.5),
-                (4.5, 5.5),
-                (5.5, 6.5),
-            ]
 
             # plot_uv_mstar(
             #     ran_key,
@@ -398,7 +409,7 @@ if __name__ == "__main__":
             #     plt_show=False,
             # )
 
-            plot_uv_mhalo_density_mc(
+            plot_uv_mhalo_mc(
                 ran_key,
                 param_collection_fit,
                 sdss.filter_info.tcurves,
@@ -408,24 +419,37 @@ if __name__ == "__main__":
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
                 lgmp_max=lgmp_max,
-                area_scale_down=2,
+                area_scale_factor=1,
                 plt_show=False,
             )
 
-            # plot_uv_scatter_mhalo(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins_uv_mstar,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     line_wave_table_uv,
-            #     num_halos,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=9.75,
-            #     lgmp_max=12.5,
-            #     plt_show=False,
-            # )
+        if cfg["plots"]["plot_uv_scatter"]:
+            print("Generating MUV|Mh scatter plots...")
+            zbins_uv = [
+                (0.3, 0.5),
+                (0.7, 0.9),
+                (1.3, 1.7),
+                (2.0, 2.5),
+                (2.5, 3.5),
+                (3.5, 4.5),
+                (4.5, 5.5),
+                (5.5, 6.5),
+            ]
+
+            plot_uv_scatter_mhalo(
+                ran_key,
+                param_collection_fit,
+                zbins_uv,
+                ssp_data_uv,
+                sdss.filter_info.tcurves,
+                line_wave_table_uv,
+                num_halos,
+                run_label,
+                fit_diagnostics_save_drn,
+                lgmp_min=9.75,
+                lgmp_max=12.5,
+                plt_show=False,
+            )
         if cfg["plots"]["plot_ha_uv_lf"]:
             print("Generating Ha and UV LFs...")
             plot_ha_uv_lf(
@@ -686,7 +710,18 @@ if __name__ == "__main__":
 
         if cfg["plots"]["plot_app_mag_funcs"]:
             print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
-            plot_app_mag_funcs_sdss_feniks_minerva(
+            # plot_app_mag_funcs_sdss_feniks_minerva(
+            #     ran_key,
+            #     param_collection_fit,
+            #     sdss,
+            #     feniks,
+            #     minerva,
+            #     run_label,
+            #     fit_diagnostics_save_drn,
+            #     plt_show=False,
+            # )
+
+            plot_app_mag_pulls_sdss_feniks_minerva(
                 ran_key,
                 param_collection_fit,
                 sdss,
