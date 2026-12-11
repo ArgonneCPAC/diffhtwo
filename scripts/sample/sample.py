@@ -26,6 +26,7 @@ from diffhtwo.experimental.samplers import hmc_post
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--config", default="config_sample.yaml")
+    p.add_argument("--halo_seed", type=int)
     args = p.parse_args()
 
     n_devices = jax.local_device_count()
@@ -33,6 +34,8 @@ if __name__ == "__main__":
 
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
+    if args.halo_seed is not None:
+        cfg["halo_seed"] = args.halo_seed
 
     feniks_drn = cfg["base_path"] + "/feniks"
     sdss_drn = cfg["base_path"] + "/sdss"
@@ -45,6 +48,8 @@ if __name__ == "__main__":
     out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/halo{cfg["halo_seed"]}/'
 
     os.makedirs(out_drn, exist_ok=True)
+    with open(out_drn + "config.yaml", "w") as f:
+        yaml.safe_dump(cfg, f, sort_keys=False)
 
     # keys
     sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(

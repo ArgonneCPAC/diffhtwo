@@ -17,6 +17,7 @@ um_drn: /Users/kumail/diffdir/umachine-dr1-smhm
 frac_ex_situ_lit_drn: /Users/kumail/diffdir/ex_situ_frac_lit
 fq_drn: /Users/kumail/diffdir/fq_lit
 um_fq_drn: /Users/kumail/umachine-dr1/data/qfs
+q_funcs_drn: /Users/kumail/diffdir/q_funcs
 bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf0
 skip_epochs_lt: -1
 skip_epochs_gt: 40
@@ -24,7 +25,6 @@ skip_epochs_gt: 40
 plot_sdss: False
 plot_feniks: False
 plot_hizels: False
-
 plot_minerva: False
 
 num_halos : 5000
@@ -50,19 +50,20 @@ plots:
   plot_condccd: False
 
   plot_ha_uv_lf: False
-  plot_uv: True
+  plot_uv: False
   plot_uv_scatter: False
   plot_halpha_lf: False
   plot_halpha_mstar: False
-  plot_ha_mhalo: True
+  plot_ha_mhalo: False
   
   plot_burst_ratio: False
   plot_fburst_mh_z: False
   plot_fburst_ha_uv: False
   
   plot_smhm: False
-  plot_sfms: False
+  plot_sfms: True
   plot_fq: False
+  plot_q_func: False
 
   plot_mag_z: False
   plot_color_z: False
