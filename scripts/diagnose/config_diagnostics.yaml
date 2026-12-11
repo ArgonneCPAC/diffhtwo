@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run401
-model_nickname: run401_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run401/diagnostic_plots/diffstarpop+spspop+merging
+model_drn: /Users/kumail/diffdir/fits/run404
+model_nickname: run404_diffstarpop+spspop+merging
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run404/diagnostic_plots/diffstarpop+spspop+merging
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -25,10 +25,9 @@ skip_epochs_gt: 40
 plot_sdss: False
 plot_feniks: False
 plot_hizels: False
-
 plot_minerva: False
 
-num_halos : 10000
+num_halos : 5000
 sky_area_degsq: 1
 
 lgmp_min: 10.5
@@ -62,9 +61,9 @@ plots:
   plot_fburst_ha_uv: False
   
   plot_smhm: False
-  plot_sfms: False
+  plot_sfms: True
   plot_fq: False
-  plot_q_func: True
+  plot_q_func: False
 
   plot_mag_z: False
   plot_color_z: False

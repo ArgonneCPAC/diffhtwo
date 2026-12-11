@@ -1628,6 +1628,28 @@ if __name__ == "__main__":
                     ncols=5,
                     tag="_emitters",
                 )
+            if cfg["plots"]["plot_condccd"]:
+                print("Generating MINERVA condccd...")
+                plot_condccd_grid_raw(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    minerva.filter_info.mag_thresh,
+                    "MINERVA",
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
+                plot_condccd_grid(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    minerva.filter_info.mag_thresh,
+                    "MINERVA",
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
 
             if cfg["plots"]["plot_halpha_lf"]:
                 print("Generating MINERVA halpha plot...")

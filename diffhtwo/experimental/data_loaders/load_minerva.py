@@ -22,11 +22,13 @@ from .space_utils import (
     AppMagFunc,
     ColorColor,
     CondColor,
+    CondColorColor,
     Lf,
     MagColor,
     get_ccd_spaces_at_z,
     get_cmd_spaces_at_z,
     get_condc_spaces_at_z,
+    get_condccd_spaces_at_z,
     get_mag_spaces_at_z,
     get_N_1d,
     split_space_entries,
@@ -122,11 +124,16 @@ SPACES_AT_Z = [
             ("F150wF200w_F200wF277w", True, (2.0, 3.0)),
         ],
         "cmd": [
-            ("F356w_F115wF356w", False, (2.0, 3.0)),
-            ("F210m_F200wF210m", False, (2.04, 2.35)),
-            ("F250m_F277wF250m", False, (2.68, 2.95)),
+            ("F356w_F115wF356w", True, (2.0, 3.0)),
+            ("F210m_F200wF210m", True, (2.04, 2.35)),
+            ("F250m_F277wF250m", True, (2.68, 2.95)),
         ],
-        "condc": [("F444w_F115wF200w", True, (2.0, 3.0))],
+        "condc": [("F444w_F115wF200w", False, (2.0, 3.0))],
+        "condccd": [
+            ("F444w_F115wF200w_F200wF444w", True, (2.0, 3.0)),
+            ("F444w_F090wF200w_F200wF444w", True, (2.0, 3.0)),
+            ("F444w_F115wF150w_F150wF200w", True, (2.0, 3.0)),
+        ],
     },
     {
         "z": (3.0, 4.0),
@@ -146,8 +153,13 @@ SPACES_AT_Z = [
             ("F150wF277w_F277wF444w", True, (3.0, 4.0)),
             ("F200wF277w_F277wF356w", True, (3.0, 4.0)),
         ],
-        "cmd": [("F356w_F150wF356w", False, (3.0, 4.0))],
-        "condc": [("F444w_F115wF277w", True, (3.0, 4.0))],
+        "cmd": [("F356w_F150wF356w", True, (3.0, 4.0))],
+        "condc": [("F444w_F115wF277w", False, (3.0, 4.0))],
+        "condccd": [
+            ("F444w_F150wF277w_F277wF444w", True, (3.0, 4.0)),
+            ("F444w_F115wF277w_F277wF444w", True, (3.0, 4.0)),
+            ("F444w_F150wF200w_F200wF277w", True, (3.0, 4.0)),
+        ],
     },
     {
         "z": (4.0, 5.0),
@@ -169,10 +181,15 @@ SPACES_AT_Z = [
             ("F356wF410m_F410mF444w", True, (4.0, 5.0)),
         ],
         "cmd": [
-            ("F444w_F150wF444w", False, (4.0, 5.0)),
-            ("F360m_F356wF360m", False, (4.22, 4.81)),
+            ("F444w_F150wF444w", True, (4.0, 5.0)),
+            ("F360m_F356wF360m", True, (4.22, 4.81)),
         ],
-        "condc": [("F444w_F115wF356w", True, (4.0, 5.0))],
+        "condc": [("F444w_F115wF356w", False, (4.0, 5.0))],
+        "condccd": [
+            ("F444w_F200wF277w_F277wF444w", True, (4.0, 5.0)),
+            ("F444w_F115wF277w_F277wF444w", True, (4.0, 5.0)),
+            ("F444w_F150wF200w_F200wF277w", True, (4.0, 5.0)),
+        ],
     },
     {
         "z": (5.0, 6.5),
@@ -193,11 +210,16 @@ SPACES_AT_Z = [
             ("F277wF356w_F356wF444w", True, (5.0, 6.5)),
         ],
         "cmd": [
-            ("F444w_F115wF444w", False, (5.0, 6.5)),
-            ("F410m_F444wF410m", False, (5.0, 5.52)),
-            ("F460m_F444wF460m", False, (5.88, 6.23)),
+            ("F444w_F115wF444w", True, (5.0, 6.5)),
+            ("F410m_F444wF410m", True, (5.0, 5.52)),
+            ("F460m_F444wF460m", True, (5.88, 6.23)),
         ],
-        "condc": [("F444w_F150wF444w", True, (5.0, 6.5))],
+        "condc": [("F444w_F150wF444w", False, (5.0, 6.5))],
+        "condccd": [
+            ("F444w_F277wF356w_F356wF444w", True, (5.0, 6.5)),
+            ("F444w_F150wF277w_F277wF444w", True, (5.0, 6.5)),
+            ("F444w_F200wF277w_F277wF356w", True, (5.0, 6.5)),
+        ],
     },
 ]
 
@@ -439,11 +461,17 @@ def get_minerva_phot(
         condc, condc_fit, condc_z = split_space_entries(
             spaces_at_z[zbin].get("condc", [])
         )
+        condccd, condccd_fit, condccd_z = split_space_entries(
+            spaces_at_z[zbin].get("condccd", [])
+        )
 
         mag_namedtuples = {i: namedtuple(i, AppMagFunc._fields) for i in md}
         ccd_namedtuples = {i: namedtuple(i, ColorColor._fields) for i in ccd}
         cmd_namedtuples = {i: namedtuple(i, MagColor._fields) for i in cmd}
         condc_namedtuples = {i: namedtuple(i, CondColor._fields) for i in condc}
+        condccd_namedtuples = {
+            i: namedtuple(i, CondColorColor._fields) for i in condccd
+        }
 
         Spaces = namedtuple(
             "Spaces",
@@ -455,6 +483,7 @@ def get_minerva_phot(
                 *[f"ccd_{n}" for n in ccd_namedtuples],
                 *[f"cmd_{n}" for n in cmd_namedtuples],
                 *[f"condc_{n}" for n in condc_namedtuples],
+                *[f"condccd_{n}" for n in condccd_namedtuples],
             ],
         )
 
@@ -555,6 +584,24 @@ def get_minerva_phot(
             minerva_area_file=AREA_FILE,
         )
 
+        condccd_z_lists = get_condccd_spaces_at_z(
+            condccd_namedtuples,
+            MinervaFilters,
+            condccd_z,
+            condccd_fit,
+            z_best,
+            sels,
+            mags,
+            f444w_idx,
+            d_mag_2d,
+            gauss_sig_2d,
+            d_mag_cond,
+            lc_sky_area_degsq,
+            data_sky_area_degsq=None,
+            minerva_drn=drn,
+            minerva_area_file=AREA_FILE,
+        )
+
         spaces.append(
             Spaces(
                 z_min,
@@ -564,6 +611,7 @@ def get_minerva_phot(
                 *ccd_z_tuples,
                 *cmd_z_tuples,
                 *condc_z_lists,
+                *condccd_z_lists,
             )
         )
 
