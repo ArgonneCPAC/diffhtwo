@@ -10,7 +10,9 @@ from functools import partial
 
 import jax.numpy as jnp
 from jax import jit as jjit
-from jax import lax, value_and_grad, vmap
+from jax import lax
+from jax import random as jran
+from jax import value_and_grad, vmap
 from jax.example_libraries import optimizers as jax_opt
 
 from ..loss_kernels.emline_loss import _loss_emline_kern_multi_line_multi_z
@@ -110,7 +112,7 @@ def fit_N_phot_2d(
 def fit_sdss_feniks_hizels(
     u_theta_init,
     trainable,
-    ran_key,
+    sed_key,
     sdss_fitting_data,
     feniks_fitting_data,
     hizels_fitting_data,
@@ -123,23 +125,25 @@ def fit_sdss_feniks_hizels(
     opt_init, opt_update, get_params = jax_opt.adam(step_size)
     opt_state = opt_init(u_theta_init)
 
+    sdss_sed_key, feniks_sed_key, hizels_sed_key = jran.split(sed_key, 3)
+
     def _opt_update(opt_state, i):
         u_theta = get_params(opt_state)
         loss_sdss, grad_sdss = _loss_and_grad_phot_kern_2d_multiz(
             u_theta,
-            ran_key,
+            sdss_sed_key,
             sdss_fitting_data,
         )
 
         loss_feniks, grad_feniks = _loss_and_grad_phot_kern_2d_multiz(
             u_theta,
-            ran_key,
+            feniks_sed_key,
             feniks_fitting_data,
         )
 
         loss_hizels, grad_hizels = _loss_and_grad_emline_kern_multi_line_multi_z(
             u_theta,
-            ran_key,
+            hizels_sed_key,
             hizels_fitting_data,
         )
 
@@ -174,7 +178,7 @@ def fit_sdss_feniks_hizels(
 def fit_fsm(
     u_theta_init,
     trainable,
-    ran_key,
+    sed_key,
     sdss_fitting_data,
     feniks_fitting_data,
     minerva_fitting_data,
@@ -187,22 +191,24 @@ def fit_fsm(
     opt_init, opt_update, get_params = jax_opt.adam(step_size)
     opt_state = opt_init(u_theta_init)
 
+    sdss_sed_key, feniks_sed_key, minerva_sed_key = jran.split(sed_key, 3)
+
     def _opt_update(opt_state, i):
         u_theta = get_params(opt_state)
         loss_sdss, grad_sdss = _loss_and_grad_phot_kern_2d_multiz(
             u_theta,
-            ran_key,
+            sdss_sed_key,
             sdss_fitting_data,
         )
 
         loss_feniks, grad_feniks = _loss_and_grad_phot_kern_2d_multiz(
             u_theta,
-            ran_key,
+            feniks_sed_key,
             feniks_fitting_data,
         )
 
         loss_minerva, grad_minerva = _loss_and_grad_phot_kern_2d_multiz(
-            u_theta, ran_key, minerva_fitting_data
+            u_theta, minerva_sed_key, minerva_fitting_data
         )
 
         loss_sdss = w_sdss * loss_sdss

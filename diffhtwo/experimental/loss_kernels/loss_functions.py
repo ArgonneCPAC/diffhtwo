@@ -1,3 +1,5 @@
+from functools import partial
+
 import jax.numpy as jnp
 from jax import jit as jjit
 
@@ -14,7 +16,19 @@ def mse_w(lg_n_pred, lg_n_target, lg_n_target_err, lg_n_thresh=-10):
     return jnp.sum(chi2) / nbins
 
 
+# nll: negative log-likelihood
 @jjit
-def poisson_loss(N_pred, N_target, eps=1e-12):
+def poisson_nll(N_pred, N_target, eps=1e-12):
     N_pred = jnp.clip(N_pred, eps, None)
-    return jnp.sum(N_pred - N_target * jnp.log(N_pred))  # NLL
+    return jnp.sum(N_pred - N_target * jnp.log(N_pred))
+
+
+@partial(jjit, static_argnames=("f",))
+def negbinom_nll(N_pred, N_target, f=0.1, eps=1e-12):
+    if f == 0:
+        return poisson_nll(N_pred, N_target, eps)
+    N_pred = jnp.clip(N_pred, eps, None)
+    a = f**2
+    return jnp.sum(
+        (N_target + 1.0 / a) * jnp.log1p(a * N_pred) - N_target * jnp.log(N_pred)
+    )

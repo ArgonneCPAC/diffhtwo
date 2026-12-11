@@ -1,9 +1,14 @@
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
+from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
+from diffsky.sed_models.ou26.lc_phot import mc_lc_photline
+from jax import random as jran
 
 from ..kernels.lc_photline_kern import lc_photline_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfr_tau import burst_ratio, get_logsfr_tau
+from .plot_mag_redshift import _get_mc_is
+from .plot_uv_mass import _plot_scatter
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
 
@@ -134,3 +139,206 @@ def plot_halpha_mstar(
     plt.close()
 
     plt.show()
+
+
+def plot_ha_mhalo_mc(
+    ran_key,
+    param_collection,
+    tcurves,
+    ssp_data_ha,
+    run_label,
+    savedir,
+    lgmp_min=10.5,
+    lgmp_sub_min=10.5,
+    lgmp_max=15.0,
+    area_scale_factor=1,
+    n_z_phot_table=2,
+    mc_merge=1,
+    ylim=(38, 44),
+    plt_show=True,
+    nrows=2,
+    ncols=4,
+):
+    xlim = (lgmp_min, lgmp_max)
+    zbins = [
+        (0.3, 0.5),
+        (0.7, 0.9),
+        (1.3, 1.7),
+        (2.0, 2.5),
+        (2.5, 3.5),
+        (3.5, 4.5),
+        (4.5, 5.5),
+        (5.5, 6.5),
+    ]
+    n_z_bins = len(zbins)
+    assert n_z_bins <= nrows * ncols
+
+    sky_areas_degsq = np.array([1.0, 0.40, 0.12, 0.087, 0.045, 0.048, 0.054, 0.060])
+    sky_areas_degsq = sky_areas_degsq * area_scale_factor
+
+    fig_ssfr, axes_ssfr = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(7.1, 3.6),
+        constrained_layout=True,
+        sharex=True,
+        sharey=True,
+    )
+    ax_ssfr = axes_ssfr.ravel()
+
+    fig_burst_ratio, axes_burst_ratio = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(7.1, 3.6),
+        constrained_layout=True,
+        sharex=True,
+        sharey=True,
+    )
+    ax_burst_ratio = axes_burst_ratio.ravel()
+
+    fig_q_ms_bursty, axes_q_ms_bursty = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(7.1, 3.8),
+        constrained_layout=True,
+        sharex=True,
+        sharey=True,
+    )
+    ax_q_ms_bursty = axes_q_ms_bursty.ravel()
+
+    fontsize = 10
+
+    for z in range(n_z_bins):
+        z_min, z_max = zbins[z]
+        z_label = np.median(zbins[z])
+
+        ran_key, lc_halo_key = jran.split(ran_key, 2)
+        z_phot_table = np.linspace(z_min, z_max, n_z_phot_table)
+
+        args = (
+            lc_halo_key,
+            z_min,
+            z_max,
+            lgmp_min,
+            lgmp_sub_min,
+            sky_areas_degsq[z],
+            ssp_data_ha,
+            tcurves,
+            z_phot_table,
+        )
+        lc_data = mc_lc_data_phot(*args, lgmp_max=lgmp_max)
+
+        ran_key, sed_key = jran.split(ran_key, 2)
+        photline_data, phot_randoms = mc_lc_photline(
+            sed_key, lc_data, mc_merge, param_collection=param_collection
+        )
+
+        lgmp_obs = lc_data.logmp_obs
+        lgsm_obs = photline_data.logsm_obs
+
+        Lg_L_halpha = np.log10(photline_data.Ba_alpha_6563)
+
+        lgsfr100 = get_logsfr_tau(photline_data, lc_data, ssp_data_ha)
+        lgssfr100 = lgsfr100 - lgsm_obs
+
+        unmerged = photline_data.p_merge < 0.5
+
+        sc_ssfr = _plot_scatter(
+            ax_ssfr[z],
+            lgmp_obs[unmerged],
+            Lg_L_halpha[unmerged],
+            xlim,
+            ylim,
+            z_label,
+            c=lgssfr100[unmerged],
+            cmin=-11,
+            cmax=-8,
+        )
+
+        b_10_50 = burst_ratio(
+            photline_data,
+            lc_data,
+            ssp_data_ha,
+            short_tau_myr=10,
+            long_tau_myr=50,
+        )
+
+        sc_burst_ratio = _plot_scatter(
+            ax_burst_ratio[z],
+            lgmp_obs[unmerged],
+            Lg_L_halpha[unmerged],
+            xlim,
+            ylim,
+            z_label,
+            c=b_10_50[unmerged],
+            cmin=-1,
+            cmax=1.25,
+        )
+
+        lgsfr10 = get_logsfr_tau(photline_data, lc_data, ssp_data_ha, tau_gyr=0.01)
+        lgssfr10 = lgsfr10 - lgsm_obs
+        mc_is_q, mc_is_ms, mc_is_bursty = _get_mc_is(
+            param_collection,
+            phot_randoms,
+            lgsm_obs,
+            lgssfr10,
+        )
+        _ = _plot_scatter(
+            ax_q_ms_bursty[z],
+            lgmp_obs[unmerged & mc_is_q],
+            Lg_L_halpha[unmerged & mc_is_q],
+            xlim,
+            ylim,
+            z_label,
+            c="darkred",
+        )
+        _ = _plot_scatter(
+            ax_q_ms_bursty[z],
+            lgmp_obs[unmerged & mc_is_ms],
+            Lg_L_halpha[unmerged & mc_is_ms],
+            xlim,
+            ylim,
+            z_label,
+            c="deepskyblue",
+        )
+        _ = _plot_scatter(
+            ax_q_ms_bursty[z],
+            lgmp_obs[unmerged & mc_is_bursty],
+            Lg_L_halpha[unmerged & mc_is_bursty],
+            xlim,
+            ylim,
+            z_label,
+            c="tab:orange",
+        )
+
+    fig_ssfr.colorbar(
+        sc_ssfr,
+        ax=axes_ssfr,
+        extend="both",
+        label=r"log$_{10}$ (sSFR$_{100}$ [yr$^{-1}$])",
+    )
+    fig_ssfr.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+    fig_ssfr.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
+    fig_ssfr.savefig(f"{savedir}/{run_label}_ha_mhalo_density_mc_ssfr.png", dpi=600)
+
+    fig_burst_ratio.colorbar(
+        sc_burst_ratio,
+        ax=axes_burst_ratio,
+        extend="both",
+        label=rf"$b_{{{10}-{50}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{10}}}/\mathrm{{SFR}}_{{{10}-{50}}}\right)$",
+    )
+    fig_burst_ratio.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+    fig_burst_ratio.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
+    fig_burst_ratio.savefig(
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_burst_ratio.png", dpi=600
+    )
+
+    fig_q_ms_bursty.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+    fig_q_ms_bursty.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
+    fig_q_ms_bursty.savefig(
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_q_ms_bursty.png", dpi=600
+    )
+
+    if plt_show:
+        plt.show()
+    plt.close()

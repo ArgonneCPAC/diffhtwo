@@ -1,9 +1,8 @@
-import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfr_tau import burst_ratio
 from ..tab_blue_orange_cmap import make_cmap
 from .plot_utils import make_thresholded_reduce_C_function, percentile_norm
 
@@ -46,9 +45,6 @@ def plot_burst_ratio(
     fontsize = 10
     hbs = []
 
-    short_tau_gyr = short_tau_myr / 1e3
-    long_tau_gyr = long_tau_myr / 1e3
-
     for z in range(n_zbins):
         z_min, z_max = zbins[z]
         ax[z].set_title(f"{z_min}<z<{z_max}", fontsize=fontsize)
@@ -73,19 +69,13 @@ def plot_burst_ratio(
         logsm_obs = phot_data.logsm_obs
         unmerged = phot_data.p_merge < 0.5
 
-        logsfr_short = get_logsfr_tau(
-            phot_data, lc_data, ssp_data, tau_gyr=short_tau_gyr
+        b_short_long = burst_ratio(
+            phot_data,
+            lc_data,
+            ssp_data,
+            short_tau_myr=short_tau_myr,
+            long_tau_myr=long_tau_myr,
         )
-        logsfr_long = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=long_tau_gyr)
-
-        sfr_short = 10**logsfr_short
-        sfr_long = 10**logsfr_long
-        sfr_short_long = (long_tau_myr * sfr_long - short_tau_myr * sfr_short) / (
-            long_tau_myr - short_tau_myr
-        )
-        logsfr_short_long = np.log10(sfr_short_long)
-
-        b_short_long = logsfr_short - logsfr_short_long
 
         sel = (
             (logsm_obs > xlim[0])

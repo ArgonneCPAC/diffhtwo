@@ -1,3 +1,4 @@
+import numpy as np
 from diffsky.merging.merging_kernels import get_in_plus_ex_situ_ssp_weights
 from jax import jit as jjit
 from jax import numpy as jnp
@@ -69,3 +70,28 @@ def get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.1):
         tau_gyr=tau_gyr,
     )
     return logsfr_100Myr
+
+
+def burst_ratio(
+    phot_data,
+    lc_data,
+    ssp_data,
+    short_tau_myr=10,
+    long_tau_myr=50,
+):
+    short_tau_gyr = short_tau_myr / 1e3
+    long_tau_gyr = long_tau_myr / 1e3
+
+    logsfr_short = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=short_tau_gyr)
+    logsfr_long = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=long_tau_gyr)
+
+    sfr_short = 10**logsfr_short
+    sfr_long = 10**logsfr_long
+    sfr_short_long = (long_tau_myr * sfr_long - short_tau_myr * sfr_short) / (
+        long_tau_myr - short_tau_myr
+    )
+    logsfr_short_long = np.log10(sfr_short_long)
+
+    burst_ratio_short_long = logsfr_short - logsfr_short_long
+
+    return burst_ratio_short_long

@@ -7,7 +7,7 @@ import numpy as np
 from diffsky.burstpop import freqburst_mono
 from diffsky.burstpop.fburstpop_mono import get_fburst_from_fburstpop_params
 from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
-from matplotlib.colors import LogNorm, Normalize
+from matplotlib.colors import LogNorm
 from scipy.ndimage import gaussian_filter
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
@@ -461,7 +461,7 @@ def plot_lgfburst_ha(
     param_collection,
     z_min,
     z_max,
-    ssp_data,
+    ssp_data_ha,
     tcurves,
     line_wave_table_ha,
     run_label,
@@ -485,7 +485,7 @@ def plot_lgfburst_ha(
         z_min,
         z_max,
         num_halos,
-        ssp_data,
+        ssp_data_ha,
         tcurves,
         line_wave_table_ha,
         lgmp_min=lgmp_min,
@@ -504,7 +504,7 @@ def plot_lgfburst_ha(
 
     sel &= phot_data.p_merge < 0.5
 
-    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.01)
+    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data_ha, tau_gyr=0.01)
     logsm_obs = phot_data.logsm_obs
     logssfr_10 = logsfr_10Myr - logsm_obs
 

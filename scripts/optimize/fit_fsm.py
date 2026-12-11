@@ -39,10 +39,7 @@ if __name__ == "__main__":
     sdss_drn = cfg["base_path"] + "/sdss"
     feniks_drn = cfg["base_path"] + "/feniks"
     minerva_drn = cfg["base_path"] + "/minerva/cats"
-    ssp_filename = (
-        cfg["base_path"]
-        + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
-    )
+    ssp_filename = cfg["base_path"] + cfg["ssp_path"]
 
     # get ssp data
     ssp_data = load_ssp_templates(fn=ssp_filename)
@@ -105,17 +102,20 @@ if __name__ == "__main__":
     with open(new_config_diag_path, "w") as df:
         yaml.dump(cfg_d, df, default_flow_style=False, sort_keys=False)
 
+    start_epoch = 0
+    end_epoch = start_epoch + cfg["epoch"]["n_it"]
+
     initial_pts = []
     start = time.time()
-
-    epoch_keys = jran.split(jran.key(0), cfg["epoch"]["n_it"])
-    for epoch, ran_key in enumerate(epoch_keys):
+    for epoch in range(start_epoch, end_epoch):
+        ran_key = jran.fold_in(jran.key(0), epoch)
+        sdss_lc_key, feniks_lc_key, minerva_lc_key, sed_key = jran.split(ran_key, 4)
         print(f'Running Epoch {epoch+1}/{cfg["epoch"]["n_it"]}...')
 
         # load sdss data
         sdss_fitting_data = load_sdss.get_sdss_fitting_data(
             sdss_drn,
-            ran_key,
+            sdss_lc_key,
             ssp_data,
             num_halos=cfg["sdss"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
@@ -125,7 +125,7 @@ if __name__ == "__main__":
         # load feniks data
         feniks_fitting_data = load_feniks.get_feniks_fitting_data(
             feniks_drn,
-            ran_key,
+            feniks_lc_key,
             ssp_data,
             num_halos=cfg["feniks"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
@@ -135,7 +135,7 @@ if __name__ == "__main__":
         # load minerva data
         minerva_fitting_data = load_minerva.get_minerva_phot_fitting_data(
             minerva_drn,
-            ran_key,
+            minerva_lc_key,
             ssp_data,
             num_halos=cfg["minerva"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
@@ -152,7 +152,7 @@ if __name__ == "__main__":
         ) = Np_photline_opt.fit_fsm(
             u_theta_fit,
             trainable_params,
-            ran_key,
+            sed_key,
             sdss_fitting_data,
             feniks_fitting_data,
             minerva_fitting_data,
