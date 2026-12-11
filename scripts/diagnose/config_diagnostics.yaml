@@ -50,7 +50,7 @@ plots:
   plot_condccd: False
 
   plot_ha_uv_lf: False
-  plot_uv: False
+  plot_uv: True
   plot_uv_scatter: False
   plot_halpha_lf: False
   plot_halpha_mstar: False
