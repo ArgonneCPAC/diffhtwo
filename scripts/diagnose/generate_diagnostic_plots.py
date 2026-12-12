@@ -8,7 +8,6 @@ import yaml
 
 # from diffsky.experimental.inference import utils
 from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
-from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
 from diffsky.param_utils.load_calib_params import load_param_collection
 from diffsky.param_utils.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
 from diffsky.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
