@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
 from diffsky.sed_models.ou26.lc_phot import mc_lc_photline
+from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from jax import random as jran
 from matplotlib.lines import Line2D
 
@@ -428,6 +429,8 @@ def plot_uv_mhalo_mc(
     ssp_data_uv,
     run_label,
     savedir,
+    short_tau_myr=10,
+    long_tau_myr=30,
     lgmp_min=10.5,
     lgmp_sub_min=10.5,
     lgmp_max=15.0,
@@ -438,6 +441,8 @@ def plot_uv_mhalo_mc(
     plt_show=True,
     nrows=2,
     ncols=4,
+    n_sfh_table=10000,
+    cosmo_params=DEFAULT_COSMOLOGY,
 ):
     xlim = (lgmp_min, lgmp_max)
     zbins = [
@@ -506,7 +511,10 @@ def plot_uv_mhalo_mc(
             tcurves,
             z_phot_table,
         )
-        lc_data = mc_lc_data_phot(*args, lgmp_max=lgmp_max)
+        lc_data = mc_lc_data_phot(
+            *args, lgmp_max=lgmp_max, cosmo_params=cosmo_params, n_sfh_table=n_sfh_table
+        )
+        print(f"{np.diff(lc_data.t_table)[0] * 1e3} Myr")
 
         ran_key, sed_key = jran.split(ran_key, 2)
         photline_data, phot_randoms = mc_lc_photline(
@@ -535,12 +543,12 @@ def plot_uv_mhalo_mc(
             cmax=-8,
         )
 
-        b_10_50 = burst_ratio(
+        b_short_long = burst_ratio(
             photline_data,
             lc_data,
             ssp_data_uv,
-            short_tau_myr=10,
-            long_tau_myr=50,
+            short_tau_myr=short_tau_myr,
+            long_tau_myr=long_tau_myr,
         )
 
         sc_burst_ratio = _plot_scatter(
@@ -550,7 +558,7 @@ def plot_uv_mhalo_mc(
             xlim,
             ylim,
             z_label,
-            c=b_10_50[unmerged],
+            c=b_short_long[unmerged],
             cmin=-1,
             cmax=1.25,
         )
@@ -599,24 +607,28 @@ def plot_uv_mhalo_mc(
     )
     fig_ssfr.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_ssfr.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
-    fig_ssfr.savefig(f"{savedir}/{run_label}_uv_mhalo_density_mc_ssfr.png", dpi=600)
+    fig_ssfr.savefig(
+        f"{savedir}/{run_label}_uv_mhalo_density_mc_ssfr_SFH{n_sfh_table}.png", dpi=600
+    )
 
     fig_burst_ratio.colorbar(
         sc_burst_ratio,
         ax=axes_burst_ratio,
         extend="both",
-        label=rf"$b_{{{10}-{50}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{10}}}/\mathrm{{SFR}}_{{{10}-{50}}}\right)$",
+        label=rf"$b_{{{short_tau_myr}-{long_tau_myr}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{short_tau_myr}}}/\mathrm{{SFR}}_{{{short_tau_myr}-{long_tau_myr}}}\right)$",
     )
     fig_burst_ratio.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_burst_ratio.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
     fig_burst_ratio.savefig(
-        f"{savedir}/{run_label}_uv_mhalo_density_mc_burst_ratio.png", dpi=600
+        f"{savedir}/{run_label}_uv_mhalo_density_mc_burst_ratio_{short_tau_myr}-{long_tau_myr}_SFH{n_sfh_table}.png",
+        dpi=600,
     )
 
     fig_q_ms_bursty.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_q_ms_bursty.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
     fig_q_ms_bursty.savefig(
-        f"{savedir}/{run_label}_uv_mhalo_density_mc_q_ms_bursty.png", dpi=600
+        f"{savedir}/{run_label}_uv_mhalo_density_mc_q_ms_bursty_SFH{n_sfh_table}.png",
+        dpi=600,
     )
 
     if plt_show:
@@ -798,4 +810,180 @@ def plot_uv_scatter_mhalo(
     if plt_show:
         plt.show()
     for fig in figs.values():
+        plt.close(fig)
+
+
+def plot_uv_pdf_burst_baselines(
+    ran_key,
+    param_collection,
+    zbins,
+    ssp_data_uv,
+    tcurves,
+    line_wave_table_uv,
+    num_halos,
+    run_label,
+    savedir,
+    short_tau_myr=10,
+    baselines_myr=(1000, 300, 100, 30),
+    b_max=0.2,
+    lgsm_min=8.0,
+    lgmp_min=10.0,
+    lgmp_max=12.0,
+    n_z_phot_table=2,
+    mc_merge=1,
+    plt_show=True,
+    nrows=2,
+    ncols=4,
+):
+    n_z_bins = len(zbins)
+    assert n_z_bins <= nrows * ncols
+
+    labelsize = 9
+    fontsize = 10
+    legendsize = 7
+
+    m_uv_bin_edges = np.arange(-23, -14, 0.5)
+    m_uv_bin_centers = 0.5 * (m_uv_bin_edges[1:] + m_uv_bin_edges[:-1])
+
+    lgmp_bin_edges = np.arange(lgmp_min, lgmp_max + 0.25, 0.5)
+    n_mh_bins = len(lgmp_bin_edges) - 1
+
+    labels = ["total"] + [
+        rf"$|b_{{{short_tau_myr}-{t}}}|<{b_max}$" for t in baselines_myr
+    ]
+    colors = minerva_colors(len(labels))
+
+    figs, axs = [], []
+    for i in range(n_mh_bins):
+        fig, axes = plt.subplots(
+            nrows,
+            ncols,
+            figsize=(7.1, 4.1),
+            constrained_layout=True,
+            sharex=True,
+            sharey=True,
+        )
+        figs.append(fig)
+        axs.append(axes.ravel())
+
+    for z in range(n_z_bins):
+        z_min, z_max = zbins[z]
+        z_label = np.median(zbins[z])
+
+        phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
+            ran_key,
+            param_collection,
+            z_min,
+            z_max,
+            num_halos,
+            ssp_data_uv,
+            tcurves,
+            line_wave_table_uv,
+            lgmp_min=lgmp_min,
+            lgmp_max=lgmp_max,
+            n_z_phot_table=n_z_phot_table,
+            mc_merge=mc_merge,
+        )
+        gal_weight = lc_data.cen_weight * lc_data.sat_weight
+        M_uv = compute_M_UV_from_L_UV(photline_data.linelum_gal[:, 0])
+        base = (phot_data.p_merge < 0.5) & (phot_data.logsm_obs > lgsm_min)
+
+        masks = [base]
+        for t in baselines_myr:
+            b = burst_ratio(
+                phot_data,
+                lc_data,
+                ssp_data_uv,
+                short_tau_myr=short_tau_myr,
+                long_tau_myr=t,
+            )
+            masks.append(masks[-1] & (np.abs(b) < b_max))
+
+        for i in range(n_mh_bins):
+            in_bin = (lc_data.logmp_obs > lgmp_bin_edges[i]) & (
+                lc_data.logmp_obs < lgmp_bin_edges[i + 1]
+            )
+            ax = axs[i][z]
+
+            for k, mask in enumerate(masks):
+                sel = mask & in_bin
+                w = gal_weight[sel]
+                if w.sum() == 0:
+                    continue
+                muv = M_uv[sel]
+                mean = np.average(muv, weights=w)
+                sigma = np.sqrt(np.average((muv - mean) ** 2, weights=w))
+                pdf, _ = np.histogram(muv, weights=w, bins=m_uv_bin_edges, density=True)
+
+                ax.plot(m_uv_bin_centers, pdf, color=colors[k], lw=1.5)
+                ax.fill_between(m_uv_bin_centers, pdf, color=colors[k], alpha=0.1)
+                ax.text(
+                    0.93,
+                    0.95 - 0.08 * (k + 1),
+                    f"{sigma:.2f}",
+                    color=colors[k],
+                    transform=ax.transAxes,
+                    ha="right",
+                    va="top",
+                    fontsize=legendsize,
+                )
+
+            ax.text(
+                0.93,
+                0.95,
+                r"$\sigma_{M_\mathrm{UV}}$",
+                transform=ax.transAxes,
+                ha="right",
+                va="top",
+                fontsize=legendsize,
+            )
+            ax.set_title(f"z={z_label}", fontsize=labelsize)
+            ax.minorticks_on()
+            ax.tick_params(
+                which="major",
+                direction="in",
+                top=True,
+                right=True,
+                length=6,
+                width=1,
+                labelsize=labelsize,
+            )
+            ax.tick_params(
+                which="minor",
+                direction="in",
+                top=True,
+                right=True,
+                length=3,
+                width=0.8,
+                labelsize=labelsize,
+            )
+
+    handles = [
+        Line2D([], [], color=colors[k], lw=1.5, label=labels[k])
+        for k in range(len(labels))
+    ]
+
+    for i, fig in enumerate(figs):
+        for a in axs[i][n_z_bins:]:
+            a.set_visible(False)
+        lo, hi = lgmp_bin_edges[i], lgmp_bin_edges[i + 1]
+        fig.legend(
+            handles=handles,
+            loc="outside upper center",
+            ncols=len(labels),
+            fontsize=legendsize,
+            frameon=False,
+            title=rf"{lo:.1f} < log M$_h$ < {hi:.1f},  log M$_*$ > {lgsm_min}",
+            title_fontsize=legendsize,
+        )
+        fig.supxlabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
+        fig.supylabel("PDF", fontsize=fontsize)
+        fig.savefig(
+            f"{savedir}/{run_label}_uv_pdf_burst_baselines_lgmh{lo:.1f}-{hi:.1f}.png",
+            dpi=600,
+        )
+
+    if plt_show:
+        plt.show()
+    for fig in figs:
         plt.close(fig)

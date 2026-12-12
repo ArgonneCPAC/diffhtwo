@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
 from diffsky.sed_models.ou26.lc_phot import mc_lc_photline
+from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from jax import random as jran
 
 from ..kernels.lc_photline_kern import lc_photline_kern
@@ -148,6 +149,8 @@ def plot_ha_mhalo_mc(
     ssp_data_ha,
     run_label,
     savedir,
+    short_tau_myr=10,
+    long_tau_myr=30,
     lgmp_min=10.5,
     lgmp_sub_min=10.5,
     lgmp_max=15.0,
@@ -158,6 +161,8 @@ def plot_ha_mhalo_mc(
     plt_show=True,
     nrows=2,
     ncols=4,
+    n_sfh_table=10000,
+    cosmo_params=DEFAULT_COSMOLOGY,
 ):
     xlim = (lgmp_min, lgmp_max)
     zbins = [
@@ -226,7 +231,10 @@ def plot_ha_mhalo_mc(
             tcurves,
             z_phot_table,
         )
-        lc_data = mc_lc_data_phot(*args, lgmp_max=lgmp_max)
+        lc_data = mc_lc_data_phot(
+            *args, lgmp_max=lgmp_max, cosmo_params=cosmo_params, n_sfh_table=n_sfh_table
+        )
+        print(f"{np.diff(lc_data.t_table)[0] * 1e3} Myr")
 
         ran_key, sed_key = jran.split(ran_key, 2)
         photline_data, phot_randoms = mc_lc_photline(
@@ -255,12 +263,12 @@ def plot_ha_mhalo_mc(
             cmax=-8,
         )
 
-        b_10_50 = burst_ratio(
+        b_short_long = burst_ratio(
             photline_data,
             lc_data,
             ssp_data_ha,
-            short_tau_myr=10,
-            long_tau_myr=50,
+            short_tau_myr=short_tau_myr,
+            long_tau_myr=long_tau_myr,
         )
 
         sc_burst_ratio = _plot_scatter(
@@ -270,7 +278,7 @@ def plot_ha_mhalo_mc(
             xlim,
             ylim,
             z_label,
-            c=b_10_50[unmerged],
+            c=b_short_long[unmerged],
             cmin=-1,
             cmax=1.25,
         )
@@ -319,24 +327,28 @@ def plot_ha_mhalo_mc(
     )
     fig_ssfr.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_ssfr.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig_ssfr.savefig(f"{savedir}/{run_label}_ha_mhalo_density_mc_ssfr.png", dpi=600)
+    fig_ssfr.savefig(
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_ssfr_SFH{n_sfh_table}.png", dpi=600
+    )
 
     fig_burst_ratio.colorbar(
         sc_burst_ratio,
         ax=axes_burst_ratio,
         extend="both",
-        label=rf"$b_{{{10}-{50}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{10}}}/\mathrm{{SFR}}_{{{10}-{50}}}\right)$",
+        label=rf"$b_{{{short_tau_myr}-{long_tau_myr}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{short_tau_myr}}}/\mathrm{{SFR}}_{{{short_tau_myr}-{long_tau_myr}}}\right)$",
     )
     fig_burst_ratio.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_burst_ratio.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
     fig_burst_ratio.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_burst_ratio.png", dpi=600
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_burst_ratio_{short_tau_myr}-{long_tau_myr}_SFH{n_sfh_table}.png",
+        dpi=600,
     )
 
     fig_q_ms_bursty.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_q_ms_bursty.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
     fig_q_ms_bursty.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_q_ms_bursty.png", dpi=600
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_q_ms_bursty_SFH{n_sfh_table}.png",
+        dpi=600,
     )
 
     if plt_show:

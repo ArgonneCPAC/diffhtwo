@@ -726,7 +726,10 @@ def get_minerva_halpha(
             z_phot_table,
         )
 
-        lc_data = generate_lc_data(*lc_args)
+        lc_data = generate_lc_data(
+            *lc_args,
+            logmp_cutoff=lgmp_min,
+        )
 
         lfs.append(LumFunc(z_min, z_max, data_vol_mpc3, lc_data, lf_data))
     return lfs

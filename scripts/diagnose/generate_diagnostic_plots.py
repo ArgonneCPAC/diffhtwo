@@ -102,6 +102,7 @@ from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_mhalo_mc,
     plot_uv_mstar,
     plot_uv_mstar_density,
+    plot_uv_pdf_burst_baselines,
     plot_uv_scatter_mhalo,
 )
 from diffhtwo.experimental.diagnostics.plot_uvlf import plot_uvlf
@@ -438,7 +439,22 @@ if __name__ == "__main__":
                 (5.5, 6.5),
             ]
 
-            plot_uv_scatter_mhalo(
+            # plot_uv_scatter_mhalo(
+            #     ran_key,
+            #     param_collection_fit,
+            #     zbins_uv,
+            #     ssp_data_uv,
+            #     sdss.filter_info.tcurves,
+            #     line_wave_table_uv,
+            #     num_halos,
+            #     run_label,
+            #     fit_diagnostics_save_drn,
+            #     lgmp_min=9.75,
+            #     lgmp_max=12.5,
+            #     plt_show=False,
+            # )
+
+            plot_uv_pdf_burst_baselines(
                 ran_key,
                 param_collection_fit,
                 zbins_uv,
