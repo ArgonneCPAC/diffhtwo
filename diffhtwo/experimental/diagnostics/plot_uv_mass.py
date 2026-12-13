@@ -1,3 +1,4 @@
+import cmocean
 import matplotlib.pyplot as plt
 import numpy as np
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
@@ -7,6 +8,7 @@ from jax import random as jran
 from matplotlib.lines import Line2D
 
 from ..kernels.lc_photline_kern import lc_photline_kern
+from ..kernels.line_dustfree import linelum_gal_dustfree
 from ..kernels.sfr_tau import burst_ratio, get_logsfr_tau
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
 from .plot_mag_redshift import _get_mc_is
@@ -383,6 +385,7 @@ def _plot_scatter(
     c=None,
     cmin=None,
     cmax=None,
+    cmap="coolwarm_r",
     labelsize=9,
     fontsize=10,
     alpha=0.5,
@@ -390,7 +393,7 @@ def _plot_scatter(
     scatter_kw = (
         dict(s=0.1, alpha=alpha)
         if c is None or isinstance(c, str)
-        else dict(s=1, vmin=cmin, vmax=cmax, cmap="coolwarm_r")
+        else dict(s=1, vmin=cmin, vmax=cmax, cmap=cmap)
     )
     sc = ax.scatter(x, y, c=c, **scatter_kw)
 
@@ -426,11 +429,12 @@ def plot_uv_mhalo_mc(
     ran_key,
     param_collection,
     tcurves,
-    ssp_data_uv,
+    ssp_data_ha_uv,
+    line_wave_table_ha_uv,
     run_label,
     savedir,
     short_tau_myr=10,
-    long_tau_myr=30,
+    long_tau_myr=100,
     lgmp_min=10.5,
     lgmp_sub_min=10.5,
     lgmp_max=15.0,
@@ -481,6 +485,26 @@ def plot_uv_mhalo_mc(
     )
     ax_burst_ratio = axes_burst_ratio.ravel()
 
+    fig_ha_uv, axes_ha_uv = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(7.1, 3.6),
+        constrained_layout=True,
+        sharex=True,
+        sharey=True,
+    )
+    ax_ha_uv = axes_ha_uv.ravel()
+
+    fig_dust, axes_dust = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(7.1, 3.6),
+        constrained_layout=True,
+        sharex=True,
+        sharey=True,
+    )
+    ax_dust = axes_dust.ravel()
+
     fig_q_ms_bursty, axes_q_ms_bursty = plt.subplots(
         nrows,
         ncols,
@@ -507,18 +531,29 @@ def plot_uv_mhalo_mc(
             lgmp_min,
             lgmp_sub_min,
             sky_areas_degsq[z],
-            ssp_data_uv,
+            ssp_data_ha_uv,
             tcurves,
             z_phot_table,
         )
         lc_data = mc_lc_data_phot(
             *args, lgmp_max=lgmp_max, cosmo_params=cosmo_params, n_sfh_table=n_sfh_table
         )
-        print(f"{np.diff(lc_data.t_table)[0] * 1e3} Myr")
+        # print(f"{np.diff(lc_data.t_table)[0] * 1e3} Myr")
 
         ran_key, sed_key = jran.split(ran_key, 2)
         photline_data, phot_randoms = mc_lc_photline(
             sed_key, lc_data, mc_merge, param_collection=param_collection
+        )
+
+        dustfree_linelum_gal, phot_data = linelum_gal_dustfree(
+            sed_key,
+            lc_data,
+            ssp_data_ha_uv,
+            line_wave_table_ha_uv,
+            *param_collection,
+        )
+        log_halpha_uv = np.log10(
+            dustfree_linelum_gal[:, 0] / dustfree_linelum_gal[:, 1]
         )
 
         lgmp_obs = lc_data.logmp_obs
@@ -526,7 +561,9 @@ def plot_uv_mhalo_mc(
 
         M_uv = compute_M_UV_from_L_UV(photline_data.UV)
 
-        lgsfr100 = get_logsfr_tau(photline_data, lc_data, ssp_data_uv)
+        A_uv = -2.5 * np.log10(photline_data.UV / dustfree_linelum_gal[:, 1])
+
+        lgsfr100 = get_logsfr_tau(photline_data, lc_data, ssp_data_ha_uv)
         lgssfr100 = lgsfr100 - lgsm_obs
 
         unmerged = photline_data.p_merge < 0.5
@@ -546,7 +583,7 @@ def plot_uv_mhalo_mc(
         b_short_long = burst_ratio(
             photline_data,
             lc_data,
-            ssp_data_uv,
+            ssp_data_ha_uv,
             short_tau_myr=short_tau_myr,
             long_tau_myr=long_tau_myr,
         )
@@ -563,7 +600,32 @@ def plot_uv_mhalo_mc(
             cmax=1.25,
         )
 
-        lgsfr10 = get_logsfr_tau(photline_data, lc_data, ssp_data_uv, tau_gyr=0.01)
+        sc_ha_uv = _plot_scatter(
+            ax_ha_uv[z],
+            lgmp_obs[unmerged],
+            M_uv[unmerged],
+            xlim,
+            ylim,
+            z_label,
+            c=log_halpha_uv[unmerged],
+            cmin=-2.5,
+            cmax=-1.0,
+        )
+
+        sc_dust = _plot_scatter(
+            ax_dust[z],
+            lgmp_obs[unmerged],
+            M_uv[unmerged],
+            xlim,
+            ylim,
+            z_label,
+            c=A_uv[unmerged],
+            cmin=0.0,
+            cmax=3.0,
+            cmap=cmocean.cm.turbid,
+        )
+
+        lgsfr10 = get_logsfr_tau(photline_data, lc_data, ssp_data_ha_uv, tau_gyr=0.01)
         lgssfr10 = lgsfr10 - lgsm_obs
         mc_is_q, mc_is_ms, mc_is_bursty = _get_mc_is(
             param_collection,
@@ -624,6 +686,45 @@ def plot_uv_mhalo_mc(
         dpi=600,
     )
 
+    fig_ha_uv.colorbar(
+        sc_ha_uv,
+        ax=axes_ha_uv,
+        extend="both",
+        label=r"log$_{10}$ (L$_{H\alpha}$ / L$_{UV}$)",
+    )
+    fig_ha_uv.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+    fig_ha_uv.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
+    fig_ha_uv.savefig(
+        f"{savedir}/{run_label}_uv_mhalo_density_mc_ha_uv_SFH{n_sfh_table}.png", dpi=600
+    )
+
+    fig_dust.colorbar(
+        sc_dust,
+        ax=axes_dust,
+        extend="both",
+        label=r"A$_{UV}$ [mag]",
+    )
+    fig_dust.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+    fig_dust.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
+    fig_dust.savefig(
+        f"{savedir}/{run_label}_uv_mhalo_density_mc_dust_SFH{n_sfh_table}.png", dpi=600
+    )
+
+    handles = [
+        Line2D([], [], ls="", marker="o", ms=4, color=c, label=lbl)
+        for c, lbl in [
+            ("darkred", "Q"),
+            ("deepskyblue", "MS"),
+            ("tab:orange", "Bursty"),
+        ]
+    ]
+    fig_q_ms_bursty.legend(
+        handles=handles,
+        loc="outside upper center",
+        ncol=3,
+        fontsize=fontsize,
+        frameon=False,
+    )
     fig_q_ms_bursty.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_q_ms_bursty.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
     fig_q_ms_bursty.savefig(

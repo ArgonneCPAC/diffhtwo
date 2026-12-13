@@ -3,6 +3,7 @@
 #################################################
 import argparse
 import os
+from collections import defaultdict
 from pathlib import Path
 
 import jax
@@ -22,6 +23,7 @@ from jax import random as jran
 
 from diffhtwo.experimental.data_loaders import load_feniks, load_minerva, load_sdss
 from diffhtwo.experimental.samplers import hmc_post
+from diffhtwo.experimental.samplers.lc_var import attach_f_seed
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
@@ -95,6 +97,23 @@ if __name__ == "__main__":
         lgmp_max=cfg["lgmp_max"],
         apply_igm=cfg["minerva"]["apply_igm"],
     )
+
+    # attach lightcone-to-lightcone variance
+    surveys = ("sdss", "feniks", "minerva")
+    if cfg.get("f_seed_const") is not None:
+        f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
+    elif cfg.get("f_seed_drn") is not None:
+        f_seeds = {
+            s: np.load(f'{cfg["f_seed_drn"]}/f_seed_{s}.npy', allow_pickle=True).item()
+            for s in surveys
+        }
+    else:
+        f_seeds = None
+
+    if f_seeds is not None:
+        sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
+        feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
+        minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
 
     diffsky_param_file = (
         cfg["base_path"]

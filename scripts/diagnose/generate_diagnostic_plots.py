@@ -338,12 +338,13 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 sdss.filter_info.tcurves,
-                ssp_data_ha,
+                ssp_data_ha_uv,
+                line_wave_table_ha_uv,
                 run_label,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
-                lgmp_max=lgmp_max,
+                lgmp_max=14.0,
                 area_scale_factor=1,
                 plt_show=False,
             )
@@ -415,12 +416,13 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 sdss.filter_info.tcurves,
-                ssp_data_uv,
+                ssp_data_ha_uv,
+                line_wave_table_ha_uv,
                 run_label,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
-                lgmp_max=lgmp_max,
+                lgmp_max=14.0,
                 area_scale_factor=1,
                 plt_show=False,
             )
@@ -745,16 +747,16 @@ if __name__ == "__main__":
 
         if cfg["plots"]["plot_app_mag_funcs"]:
             print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
-            # plot_app_mag_funcs_sdss_feniks_minerva(
-            #     ran_key,
-            #     param_collection_fit,
-            #     sdss,
-            #     feniks,
-            #     minerva,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     plt_show=False,
-            # )
+            plot_app_mag_funcs_sdss_feniks_minerva(
+                ran_key,
+                param_collection_fit,
+                sdss,
+                feniks,
+                minerva,
+                run_label,
+                fit_diagnostics_save_drn,
+                plt_show=False,
+            )
 
             plot_app_mag_pulls_sdss_feniks_minerva(
                 ran_key,
