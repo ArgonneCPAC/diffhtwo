@@ -34,6 +34,9 @@ def test_get_N_2d(feniks, u_idx=0, g_idx=1, r_idx=2, K_idx=-1):
     color1 = mag_selected[:, u_idx] - mag_selected[:, g_idx]
     color2 = mag_selected[:, g_idx] - mag_selected[:, r_idx]
 
+    print(f"shape1={color1.shape}")
+    print(f"shape2={color2.shape}")
+
     N_2d, sig, bin_lo, bin_hi = get_N_2d(color1, color2)
     assert np.isfinite(N_2d).all()
     assert np.isfinite(sig).all()
@@ -61,15 +64,39 @@ def test_get_filt_indx():
     (g_idx,) = get_filt_indx("g", FeniksFilters)
     (r_idx,) = get_filt_indx("r", FeniksFilters)
     (i_idx,) = get_filt_indx("i", FeniksFilters)
+    (nb0816_idx,) = get_filt_indx("NB0816", FeniksFilters)
     (z_idx,) = get_filt_indx("z", FeniksFilters)
+    (nb0921_idx,) = get_filt_indx("NB0921", FeniksFilters)
     (J_idx,) = get_filt_indx("J", FeniksFilters)
     (H_idx,) = get_filt_indx("H", FeniksFilters)
     (K_idx,) = get_filt_indx("K", FeniksFilters)
 
-    assert (u_idx, g_idx, r_idx, i_idx, z_idx, J_idx, H_idx, K_idx) == tuple(range(8))
+    assert (
+        u_idx,
+        g_idx,
+        r_idx,
+        i_idx,
+        nb0816_idx,
+        z_idx,
+        nb0921_idx,
+        J_idx,
+        H_idx,
+        K_idx,
+    ) == tuple(range(10))
 
-    assert get_filt_indx("rz_zJ", FeniksFilters) == [2, 4, 4, 5]
-    assert get_filt_indx("K_ug", FeniksFilters) == [7, 0, 1]
+    assert get_filt_indx("rz_zJ", FeniksFilters) == [r_idx, z_idx, z_idx, J_idx]
+    assert get_filt_indx("K_ug", FeniksFilters) == [K_idx, u_idx, g_idx]
+
+    assert get_filt_indx("NB0816_iNB0816", FeniksFilters) == [
+        nb0816_idx,
+        i_idx,
+        nb0816_idx,
+    ]
+    assert get_filt_indx("NB0921_zNB0921", FeniksFilters) == [
+        nb0921_idx,
+        z_idx,
+        nb0921_idx,
+    ]
 
     # minerva
     (f435w_idx,) = get_filt_indx("f435w", MinervaFilters)

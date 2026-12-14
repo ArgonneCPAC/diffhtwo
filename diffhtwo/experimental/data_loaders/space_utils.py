@@ -189,13 +189,20 @@ def get_N_2d(dim1, dim2, dmag=0.1, sig_scale=0.5, gauss_sig=3.0):
     return N_2d, sig, bin_lo, bin_hi
 
 
+# def get_filt_indx(space_name, filters_namedtuple):
+#     fields = filters_namedtuple._fields
+#     if re.search(r"F\d{3}", space_name, re.I):
+#         names = [n.lower() for n in re.findall(r"F\d{3}[a-z]", space_name, re.I)]
+#         return [fields.index(n) for n in names]
+#     bands = [f.split("_")[-1][0].lower() for f in fields]
+#     return [bands.index(b) for b in space_name.lower().replace("_", "")]
+
+
 def get_filt_indx(space_name, filters_namedtuple):
     fields = filters_namedtuple._fields
-    if re.search(r"F\d{3}", space_name, re.I):
-        names = [n.lower() for n in re.findall(r"F\d{3}[a-z]", space_name, re.I)]
-        return [fields.index(n) for n in names]
-    bands = [f.split("_")[-1][0].lower() for f in fields]
-    return [bands.index(b) for b in space_name.lower().replace("_", "")]
+    bands = [f.lower().split("_")[-1] for f in fields]
+    names = re.findall(r"f\d{3}[a-z]|nb\d{4}|[a-z]", space_name.lower())
+    return [next(i for i, b in enumerate(bands) if b.startswith(n)) for n in names]
 
 
 def get_mag_spaces_at_z(

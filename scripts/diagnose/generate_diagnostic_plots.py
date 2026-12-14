@@ -1020,10 +1020,16 @@ if __name__ == "__main__":
 
             if cfg["plots"]["plot_color_contours"]:
                 sdss_fields = [["ccd_Gr_ri", "cmd_R_gr"]]
+                # feniks_fields = [
+                #     ["ccd_Gr_ri", "cmd_K_gr"],
+                #     ["ccd_Rz_zJ", "cmd_K_rz"],
+                #     ["ccd_Rz_zJ", "cmd_K_rz"],
+                #     ["ccd_ZJ_JH", "cmd_K_gr"],
+                # ]
                 feniks_fields = [
                     ["ccd_Gr_ri", "cmd_K_gr"],
-                    ["ccd_Rz_zJ", "cmd_K_rz"],
-                    ["ccd_Rz_zJ", "cmd_K_rz"],
+                    ["ccd_Rz_zJ", "cmd_NB0816_iNB0816"],
+                    ["ccd_Rz_zJ", "cmd_NB0921_zNB0921"],
                     ["ccd_ZJ_JH", "cmd_K_gr"],
                 ]
                 print("Generating SDSS/FENIKS color contour plots...")
