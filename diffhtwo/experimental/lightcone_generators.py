@@ -6,6 +6,9 @@ from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from .kernels import igm
 from .lc_utils import zbin_vol
 
+LOGMP_CUTOFF = 10.0
+N_SFH_TABLE = 10000
+
 
 def generate_lc_data(
     ran_key,
@@ -23,8 +26,9 @@ def generate_lc_data(
     igm_bn=None,
     igm_filters_namedtuple=None,
     igm_filter_prefix=None,
-    logmp_cutoff=10.0,
+    logmp_cutoff=LOGMP_CUTOFF,
     cosmo_params=DEFAULT_COSMOLOGY,
+    # n_sfh_table=N_SFH_TABLE,
 ):
     lc_args = (
         ran_key,
@@ -39,7 +43,10 @@ def generate_lc_data(
         z_phot_table,
     )
     lc_data = lcdp.weighted_lc_data_phot(
-        *lc_args, cosmo_params=cosmo_params, logmp_cutoff=logmp_cutoff
+        *lc_args,
+        cosmo_params=cosmo_params,
+        logmp_cutoff=logmp_cutoff,
+        # n_sfh_table=n_sfh_table,
     )
     if apply_igm:
         precomputed_ssp_mag_table_w_igm = igm.apply_igm_to_ssp_mag_table(

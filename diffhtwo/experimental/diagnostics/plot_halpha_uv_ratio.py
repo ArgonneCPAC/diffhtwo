@@ -57,12 +57,7 @@ def plot_halpha_uv_ratio(
         lc_data,
         ssp_data,
         line_wave_table,
-        param_collection.diffstarpop_params,
-        param_collection.mzr_params,
-        param_collection.spspop_params,
-        param_collection.scatter_params,
-        param_collection.ssperr_params,
-        param_collection.merging_params,
+        *param_collection,
     )
 
     log_halpha_uv = np.log10(dustfree_linelum_gal[:, 0] / dustfree_linelum_gal[:, 1])
@@ -196,12 +191,7 @@ def plot_halpha_uv_ratio_mass_z(
         lc_data,
         ssp_data,
         line_wave_table,
-        param_collection.diffstarpop_params,
-        param_collection.mzr_params,
-        param_collection.spspop_params,
-        param_collection.scatter_params,
-        param_collection.ssperr_params,
-        param_collection.merging_params,
+        *param_collection,
     )
 
     log_halpha_uv = np.log10(dustfree_linelum_gal[:, 0] / dustfree_linelum_gal[:, 1])

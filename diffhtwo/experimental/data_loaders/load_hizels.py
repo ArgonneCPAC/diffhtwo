@@ -89,7 +89,12 @@ def get_hizels_data(
                 z_phot_table,
             )
 
-            line_lc_data.append(generate_lc_data(*lc_args))
+            line_lc_data.append(
+                generate_lc_data(
+                    *lc_args,
+                    logmp_cutoff=lgmp_min,
+                )
+            )
         lc_data.append(line_lc_data)
 
     return Hizels(

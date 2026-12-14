@@ -28,13 +28,10 @@ def get_phot_loss_2d_multiz(sed_key, param_collection, data, mag_thresh):
             for space in spaces:
                 phot_loss_2d += lax.cond(
                     space.fit,
-                    # lambda sp=space: poisson_nll(
-                    #     sp.N_model / sp.vol_mpc3_model,
-                    #     sp.N_data / sp.vol_mpc3_data,
-                    # ),
                     lambda sp=space: negbinom_nll(
                         sp.N_model * sp.vol_mpc3_data / sp.vol_mpc3_model,
                         sp.N_data,
+                        getattr(sp, "f_seed", None),
                     ),
                     lambda: 0.0,
                 )

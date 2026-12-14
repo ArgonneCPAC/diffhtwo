@@ -7,11 +7,6 @@ from ..kernels.fq import get_fq_hm, get_fq_sm
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.sfr_tau import get_logsfr_tau
 
-# from scipy.interpolate import interp1d
-
-
-# from .plot_sfms import get_leja22_sfms_at_z
-
 plt.rc("font", family="serif", serif=["Times New Roman"])
 
 LOGMP_OBS_MIN, LOGMP_OBS_MAX = 10.5, 14.5
@@ -65,12 +60,8 @@ def plot_fq(
     lw_sims = 0.75
     alpha_sims = 0.8
 
-    # logsm_arr = np.arange(-10, 14, 0.1)
     for zbin in range(n_z_bins):
         z_med = np.median(zbins[zbin])
-
-        # logsfms_leja22 = get_leja22_sfms_at_z(z_med, logsm_arr)
-        # logsfms_func_at_z = interp1d(logsm_arr, logsfms_leja22, kind="linear")
 
         z_min = zbins[zbin][0]
         z_max = zbins[zbin][1]
@@ -110,7 +101,6 @@ def plot_fq(
             phot_data,
             gal_weight,
             type="all",
-            quench_thresh=-11,
         )
         ax[0][zbin].plot(
             logsm_bin_centers_fit,
@@ -129,7 +119,6 @@ def plot_fq(
             phot_data,
             gal_weight,
             type="all",
-            quench_thresh=-11,
         )
         ax[1][zbin].plot(
             logmp_bin_centers_fit,
@@ -147,7 +136,6 @@ def plot_fq(
             phot_data,
             gal_weight,
             type="cen",
-            quench_thresh=-11,
         )
         ax[0][zbin].plot(
             logsm_bin_centers_fit_cen,
@@ -165,7 +153,6 @@ def plot_fq(
             phot_data,
             gal_weight,
             type="cen",
-            quench_thresh=-11,
         )
         ax[1][zbin].plot(
             logmp_bin_centers_fit_cen,

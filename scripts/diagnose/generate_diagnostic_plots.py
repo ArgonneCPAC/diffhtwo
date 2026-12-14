@@ -8,7 +8,6 @@ import yaml
 
 # from diffsky.experimental.inference import utils
 from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
-from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
 from diffsky.param_utils.load_calib_params import load_param_collection
 from diffsky.param_utils.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
 from diffsky.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
@@ -82,6 +81,7 @@ from diffhtwo.experimental.diagnostics.plot_phot import (
     plot_app_mag_funcs_sdss_feniks_minerva,
     plot_app_mag_pulls_sdss_feniks_minerva,
 )
+from diffhtwo.experimental.diagnostics.plot_q_func import plot_q_func
 from diffhtwo.experimental.diagnostics.plot_restframe_colors import plot_uvj
 from diffhtwo.experimental.diagnostics.plot_sat import plot_merging_sat_colors
 from diffhtwo.experimental.diagnostics.plot_satquench import (
@@ -101,6 +101,7 @@ from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_mhalo_mc,
     plot_uv_mstar,
     plot_uv_mstar_density,
+    plot_uv_pdf_burst_baselines,
     plot_uv_scatter_mhalo,
 )
 from diffhtwo.experimental.diagnostics.plot_uvlf import plot_uvlf
@@ -131,6 +132,7 @@ if __name__ == "__main__":
     frac_ex_situ_lit_drn = cfg["frac_ex_situ_lit_drn"]
     fq_drn = cfg["fq_drn"]
     um_fq_drn = cfg["um_fq_drn"]
+    q_funcs_drn = cfg["q_funcs_drn"]
 
     ssp_filename = cfg["ssp_file"]
     fit_diagnostics_save_drn = cfg["fit_diagnostics_save_drn"]
@@ -336,12 +338,13 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 sdss.filter_info.tcurves,
-                ssp_data_ha,
+                ssp_data_ha_uv,
+                line_wave_table_ha_uv,
                 run_label,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
-                lgmp_max=lgmp_max,
+                lgmp_max=14.0,
                 area_scale_factor=1,
                 plt_show=False,
             )
@@ -413,12 +416,13 @@ if __name__ == "__main__":
                 ran_key,
                 param_collection_fit,
                 sdss.filter_info.tcurves,
-                ssp_data_uv,
+                ssp_data_ha_uv,
+                line_wave_table_ha_uv,
                 run_label,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_sub_min=lgmp_min,
-                lgmp_max=lgmp_max,
+                lgmp_max=14.0,
                 area_scale_factor=1,
                 plt_show=False,
             )
@@ -436,7 +440,22 @@ if __name__ == "__main__":
                 (5.5, 6.5),
             ]
 
-            plot_uv_scatter_mhalo(
+            # plot_uv_scatter_mhalo(
+            #     ran_key,
+            #     param_collection_fit,
+            #     zbins_uv,
+            #     ssp_data_uv,
+            #     sdss.filter_info.tcurves,
+            #     line_wave_table_uv,
+            #     num_halos,
+            #     run_label,
+            #     fit_diagnostics_save_drn,
+            #     lgmp_min=9.75,
+            #     lgmp_max=12.5,
+            #     plt_show=False,
+            # )
+
+            plot_uv_pdf_burst_baselines(
                 ran_key,
                 param_collection_fit,
                 zbins_uv,
@@ -567,6 +586,24 @@ if __name__ == "__main__":
                 run_label,
                 fq_drn,
                 um_fq_drn,
+                fit_diagnostics_save_drn,
+                lgmp_min=lgmp_min,
+                lgmp_max=lgmp_max,
+                plt_show=False,
+            )
+        if cfg["plots"]["plot_q_func"]:
+            print("Generating q_func plot...")
+            plot_q_func(
+                ran_key,
+                param_collection_fit,
+                2.0,
+                6.0,
+                0.2,
+                num_halos,
+                ssp_data_ha,
+                feniks.filter_info.tcurves,
+                run_label,
+                q_funcs_drn,
                 fit_diagnostics_save_drn,
                 lgmp_min=lgmp_min,
                 lgmp_max=lgmp_max,
@@ -710,16 +747,16 @@ if __name__ == "__main__":
 
         if cfg["plots"]["plot_app_mag_funcs"]:
             print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
-            # plot_app_mag_funcs_sdss_feniks_minerva(
-            #     ran_key,
-            #     param_collection_fit,
-            #     sdss,
-            #     feniks,
-            #     minerva,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     plt_show=False,
-            # )
+            plot_app_mag_funcs_sdss_feniks_minerva(
+                ran_key,
+                param_collection_fit,
+                sdss,
+                feniks,
+                minerva,
+                run_label,
+                fit_diagnostics_save_drn,
+                plt_show=False,
+            )
 
             plot_app_mag_pulls_sdss_feniks_minerva(
                 ran_key,
@@ -1607,6 +1644,28 @@ if __name__ == "__main__":
                     plt_show=False,
                     ncols=5,
                     tag="_emitters",
+                )
+            if cfg["plots"]["plot_condccd"]:
+                print("Generating MINERVA condccd...")
+                plot_condccd_grid_raw(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    minerva.filter_info.mag_thresh,
+                    "MINERVA",
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
+                plot_condccd_grid(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    minerva.filter_info.mag_thresh,
+                    "MINERVA",
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
                 )
 
             if cfg["plots"]["plot_halpha_lf"]:

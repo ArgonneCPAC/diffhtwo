@@ -23,12 +23,15 @@ def poisson_nll(N_pred, N_target, eps=1e-12):
     return jnp.sum(N_pred - N_target * jnp.log(N_pred))
 
 
-@partial(jjit, static_argnames=("f",))
-def negbinom_nll(N_pred, N_target, f=0.1, eps=1e-12):
-    if f == 0:
+@partial(jjit, static_argnames=("f", "K"))
+def negbinom_nll(N_pred, N_target, f_seed=None, f=0.1, K=1, eps=1e-12):
+    if f == 0 and f_seed is None:
         return poisson_nll(N_pred, N_target, eps)
     N_pred = jnp.clip(N_pred, eps, None)
     a = f**2
+    if f_seed is not None:
+        a = a + (1.0 + 1.0 / K) * f_seed**2
+    a = jnp.maximum(a, eps)
     return jnp.sum(
         (N_target + 1.0 / a) * jnp.log1p(a * N_pred) - N_target * jnp.log(N_pred)
     )

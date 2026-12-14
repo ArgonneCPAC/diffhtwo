@@ -367,7 +367,10 @@ def get_sdss_data(
             z_phot_table,
         )
 
-        lc_data = generate_lc_data(*lc_args)
+        lc_data = generate_lc_data(
+            *lc_args,
+            logmp_cutoff=lgmp_min,
+        )
 
         mag_z_tuples = get_mag_spaces_at_z(
             mag_namedtuples,

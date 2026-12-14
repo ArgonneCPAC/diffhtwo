@@ -19,7 +19,6 @@ def test_fq_sm_hm(feniks_lc_phot_data, fake_subset_ssp_data):
         phot_data,
         gal_weight,
         type="all",
-        quench_thresh=-11,
         d_sm=d_sm,
     )
     assert np.isfinite(f_q_sm).all()
@@ -31,7 +30,6 @@ def test_fq_sm_hm(feniks_lc_phot_data, fake_subset_ssp_data):
         phot_data,
         gal_weight,
         type="all",
-        quench_thresh=-11,
         d_hm=d_hm,
     )
     assert np.isfinite(f_q_hm).all()

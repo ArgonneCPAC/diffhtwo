@@ -1,15 +1,19 @@
 import numpy as np
 
 
+def is_quenched(ssfr, t_obs, criterion="redshift-dependent ssfr cut"):
+    if criterion == "redshift-dependent ssfr cut":
+        return ssfr < 0.2 / t_obs
+    return np.log10(ssfr) < criterion
+
+
 def get_fq_sm(
     logsm_obs,
     logsfr_obs,
     lc_data,
     phot_data,
     gal_weight,
-    logsfms_func_at_z=None,
     type="all",
-    quench_thresh=-11,
     d_sm=0.15,
 ):
     if type == "all":
@@ -28,13 +32,12 @@ def get_fq_sm(
     gal_weight = gal_weight[sel & unmerged]
 
     logssfr_obs = logsfr_obs - logsm_obs
+    ssfr_obs = 10**logssfr_obs
 
-    if isinstance(quench_thresh, (int, float)):
-        quenched = logssfr_obs < quench_thresh
+    t_obs_gyr = lc_data.t_obs[sel & unmerged]
+    t_obs_yr = t_obs_gyr * 1e9
 
-    elif quench_thresh == "MS-1dex":
-        sfms = logsfms_func_at_z(logsm_obs)
-        quenched = logsfr_obs < sfms - 1
+    quenched = is_quenched(ssfr_obs, t_obs_yr)
 
     fq_list = []
     logsm_bins = np.arange(logsm_obs.min(), logsm_obs.max() + d_sm, d_sm)
@@ -59,9 +62,7 @@ def get_fq_hm(
     lc_data,
     phot_data,
     gal_weight,
-    logsfms_func_at_z=None,
     type="all",
-    quench_thresh=-11,
     d_hm=0.15,
 ):
     if type == "all":
@@ -81,13 +82,12 @@ def get_fq_hm(
     gal_weight = gal_weight[sel & unmerged]
 
     logssfr_obs = logsfr_obs - logsm_obs
+    ssfr_obs = 10**logssfr_obs
 
-    if isinstance(quench_thresh, (int, float)):
-        quenched = logssfr_obs < quench_thresh
+    t_obs_gyr = lc_data.t_obs[sel & unmerged]
+    t_obs_yr = t_obs_gyr * 1e9
 
-    elif quench_thresh == "MS-1dex":
-        sfms = logsfms_func_at_z(logsm_obs)
-        quenched = logsfr_obs < sfms - 1
+    quenched = is_quenched(ssfr_obs, t_obs_yr)
 
     fq_list = []
     logmp_bins = np.arange(logmp_obs.min(), logmp_obs.max() + d_hm, d_hm)

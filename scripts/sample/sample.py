@@ -3,6 +3,7 @@
 #################################################
 import argparse
 import os
+from collections import defaultdict
 from pathlib import Path
 
 import jax
@@ -22,10 +23,12 @@ from jax import random as jran
 
 from diffhtwo.experimental.data_loaders import load_feniks, load_minerva, load_sdss
 from diffhtwo.experimental.samplers import hmc_post
+from diffhtwo.experimental.samplers.lc_var import attach_f_seed
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--config", default="config_sample.yaml")
+    p.add_argument("--halo_seed", type=int)
     args = p.parse_args()
 
     n_devices = jax.local_device_count()
@@ -33,6 +36,8 @@ if __name__ == "__main__":
 
     with open(args.config) as f:
         cfg = yaml.safe_load(f)
+    if args.halo_seed is not None:
+        cfg["halo_seed"] = args.halo_seed
 
     feniks_drn = cfg["base_path"] + "/feniks"
     sdss_drn = cfg["base_path"] + "/sdss"
@@ -43,8 +48,11 @@ if __name__ == "__main__":
         + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
     )
     out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/halo{cfg["halo_seed"]}/'
+    fits_drn = f'{cfg["base_path"]}/fits/{cfg["run_label"]}'
 
     os.makedirs(out_drn, exist_ok=True)
+    with open(out_drn + "config.yaml", "w") as f:
+        yaml.safe_dump(cfg, f, sort_keys=False)
 
     # keys
     sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(
@@ -90,6 +98,25 @@ if __name__ == "__main__":
         lgmp_max=cfg["lgmp_max"],
         apply_igm=cfg["minerva"]["apply_igm"],
     )
+
+    # attach lightcone-to-lightcone variance
+    surveys = ("sdss", "feniks", "minerva")
+    if cfg.get("f_seed_const") is not None:
+        f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
+    elif cfg.get("f_seed_n") is not None:
+        f_seeds = {
+            s: np.load(
+                f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
+            ).item()
+            for s in surveys
+        }
+    else:
+        f_seeds = None
+
+    if f_seeds is not None:
+        sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
+        feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
+        minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
 
     diffsky_param_file = (
         cfg["base_path"]

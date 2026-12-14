@@ -2,6 +2,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 
+from diffhtwo.experimental.defaults import COSMO
+
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.sfr_tau import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
@@ -70,7 +72,14 @@ calm_cmap = LinearSegmentedColormap.from_list("calm_sage", calm_colors, N=256)
 
 #     logsfr_obs_weighted_median = np.array(logsfr_obs_weighted_median)
 
+
 #     return logm_bin_centers, logsfr_obs_weighted_median
+
+
+def _quench_line(lgsm, z):
+    t_obs = COSMO.age(z).to("yr").value
+    lgsfr = lgsm + np.log10(0.2 / t_obs)
+    return lgsfr
 
 
 def plot_sfms_hexbin(
@@ -163,14 +172,15 @@ def plot_sfms_hexbin(
             lw=1.5,
             label="Leja+22 SFMS",
         )
+
         ax[0, zbin].plot(
             logsm_arr,
-            logsfms_leja22 - 1,
+            _quench_line(logsm_arr, np.median((z_min, z_max))),
             c="#FF073A",
             alpha=0.8,
             ls="--",
             lw=1.5,
-            label="1 dex below",
+            label=r"ssfr = 0.2/t$_{obs}$",
         )
         ax[0, zbin].set_xlim(xlim)
         ax[0, zbin].set_ylim(ylim)
