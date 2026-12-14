@@ -28,7 +28,7 @@ def generate_lc_data(
     igm_filter_prefix=None,
     logmp_cutoff=LOGMP_CUTOFF,
     cosmo_params=DEFAULT_COSMOLOGY,
-    n_sfh_table=N_SFH_TABLE,
+    # n_sfh_table=N_SFH_TABLE,
 ):
     lc_args = (
         ran_key,
