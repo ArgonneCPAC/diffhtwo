@@ -189,15 +189,6 @@ def get_N_2d(dim1, dim2, dmag=0.1, sig_scale=0.5, gauss_sig=3.0):
     return N_2d, sig, bin_lo, bin_hi
 
 
-# def get_filt_indx(space_name, filters_namedtuple):
-#     fields = filters_namedtuple._fields
-#     if re.search(r"F\d{3}", space_name, re.I):
-#         names = [n.lower() for n in re.findall(r"F\d{3}[a-z]", space_name, re.I)]
-#         return [fields.index(n) for n in names]
-#     bands = [f.split("_")[-1][0].lower() for f in fields]
-#     return [bands.index(b) for b in space_name.lower().replace("_", "")]
-
-
 def get_filt_indx(space_name, filters_namedtuple):
     fields = filters_namedtuple._fields
     bands = [f.lower().split("_")[-1] for f in fields]
@@ -532,7 +523,8 @@ def get_cmd_spaces_at_z(
             & mag_sels[:, col_idx[1]]
             & z_sel
         )
-        if "m" in space_name:
+        if re.search(r"(?:^|_)(?:F\d{3}m|NB\d{4})_", space_name):
+            print(f"Line-emitter space detected: {space_name}")
             emitter_sel = pick_line_emitters(
                 mags[:, col_idx[0]],
                 mags[:, mag_idx],

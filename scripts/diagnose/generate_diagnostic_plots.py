@@ -41,9 +41,9 @@ from diffhtwo.experimental.diagnostics.plot_color_redshift import plot_color_z
 from diffhtwo.experimental.diagnostics.plot_cond_color import plot_cond_color
 from diffhtwo.experimental.diagnostics.plot_contour import (
     plot_cc_cm_grid,
-    plot_cc_cm_grid_minerva,
     plot_cc_cm_grid_raw,
-    plot_cc_cm_grid_raw_minerva,
+    plot_cc_cm_grid_raw_survey,
+    plot_cc_cm_grid_survey,
     plot_cc_or_cm_grid,
     plot_condccd_grid,
     plot_condccd_grid_raw,
@@ -775,7 +775,8 @@ if __name__ == "__main__":
                 ((0.02, 0.2), "ccd_Gr_ri"),
             ]
             feniks_ccd_fields = [
-                ((0.4, 0.7), "ccd_Gr_ri"),
+                ((0.2, 0.35), "ccd_Gr_ri"),
+                ((0.35, 0.7), "ccd_Gr_ri"),
                 ((0.7, 1.0), "ccd_Rz_zJ"),
                 ((1.0, 1.5), "ccd_Rz_zJ"),
                 ((1.5, 2.0), "ccd_ZJ_JH"),
@@ -810,10 +811,11 @@ if __name__ == "__main__":
                 ((0.02, 0.2), "cmd_R_gr"),
             ]
             feniks_cmd_fields = [
-                ((0.4, 0.7), "cmd_K_gr"),
+                ((0.2, 0.35), "cmd_K_gr"),
+                ((0.35, 0.7), "cmd_K_gr"),
                 ((0.7, 1.0), "cmd_K_rz"),
                 ((1.0, 1.5), "cmd_K_rz"),
-                ((1.5, 2.0), "cmd_K_gr"),
+                ((1.5, 2.0), "cmd_K_JH"),
             ]
             minerva_cmd_fields = [
                 ((2.0, 3.0), "cmd_F356w_F115wF356w"),
@@ -1027,37 +1029,100 @@ if __name__ == "__main__":
                 #     ["ccd_ZJ_JH", "cmd_K_gr"],
                 # ]
                 feniks_fields = [
-                    ["ccd_Gr_ri", "cmd_K_gr"],
-                    ["ccd_Rz_zJ", "cmd_NB0816_iNB0816"],
-                    ["ccd_Rz_zJ", "cmd_NB0921_zNB0921"],
-                    ["ccd_ZJ_JH", "cmd_K_gr"],
+                    ["ccd_Gr_ri", "cmd_NB0816_iNB0816"],
+                    ["ccd_Gr_ri", "cmd_NB0921_zNB0921"],
+                    ["ccd_Rz_zJ", "cmd_K_rz"],
+                    ["ccd_Rz_zJ", "cmd_K_rz"],
                 ]
                 print("Generating SDSS/FENIKS color contour plots...")
-                plot_cc_cm_grid(
+                # plot_cc_cm_grid(
+                #     ran_key,
+                #     param_collection_fit,
+                #     feniks.spaces,
+                #     feniks_fields,
+                #     feniks.filter_info.mag_thresh,
+                #     sdss.spaces,
+                #     sdss_fields,
+                #     sdss.filter_info.mag_thresh,
+                #     run_label + "_lo_z",
+                #     fit_diagnostics_save_drn,
+                #     plt_show=False,
+                # )
+                # plot_cc_cm_grid_raw(
+                #     ran_key,
+                #     param_collection_fit,
+                #     feniks.spaces,
+                #     feniks_fields,
+                #     feniks.filter_info.mag_thresh,
+                #     sdss.spaces,
+                #     sdss_fields,
+                #     sdss.filter_info.mag_thresh,
+                #     run_label + "_lo_z",
+                #     fit_diagnostics_save_drn,
+                #     plt_show=False,
+                # )
+
+                fields = [
+                    ((0.2, 0.35), ("ccd_Gr_ri", "cmd_K_gr")),
+                    (
+                        (0.35, 0.7),
+                        ("ccd_Gr_ri", "cmd_K_gr"),
+                    ),
+                    ((0.7, 1.0), ("ccd_Rz_zJ", "cmd_K_rz")),
+                    ((1.0, 1.5), ("ccd_Rz_zJ", "cmd_K_rz")),
+                ]
+                plot_cc_cm_grid_raw_survey(
                     ran_key,
                     param_collection_fit,
                     feniks.spaces,
-                    feniks_fields,
+                    fields,
                     feniks.filter_info.mag_thresh,
-                    sdss.spaces,
-                    sdss_fields,
-                    sdss.filter_info.mag_thresh,
-                    run_label + "_lo_z",
+                    run_label,
+                    "FENIKS",
                     fit_diagnostics_save_drn,
                     plt_show=False,
                 )
-                plot_cc_cm_grid_raw(
+                plot_cc_cm_grid_survey(
                     ran_key,
                     param_collection_fit,
                     feniks.spaces,
-                    feniks_fields,
+                    fields,
                     feniks.filter_info.mag_thresh,
-                    sdss.spaces,
-                    sdss_fields,
-                    sdss.filter_info.mag_thresh,
-                    run_label + "_lo_z",
+                    run_label,
+                    "FENIKS",
                     fit_diagnostics_save_drn,
                     plt_show=False,
+                )
+
+                emitter_spaces = [
+                    ((0.233, 0.251), ["cmd_NB0816_iNB0816"]),
+                    ((0.3907, 0.4108), ["cmd_NB0921_zNB0921"]),
+                ]
+                plot_cc_cm_grid_raw_survey(
+                    ran_key,
+                    param_collection_fit,
+                    feniks.spaces,
+                    emitter_spaces,
+                    feniks.filter_info.mag_thresh,
+                    run_label,
+                    "FENIKS",
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                    ncols=5,
+                    tag="_emitters",
+                )
+                plot_cc_cm_grid_survey(
+                    ran_key,
+                    param_collection_fit,
+                    feniks.spaces,
+                    emitter_spaces,
+                    feniks.filter_info.mag_thresh,
+                    run_label,
+                    "FENIKS",
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                    ncols=5,
+                    tag="_emitters",
                 )
 
             if cfg["plots"]["plot_condccd"]:
@@ -1596,26 +1661,28 @@ if __name__ == "__main__":
                     ((4.0, 5.0), ("ccd_F200wF277w_F277wF444w", "cmd_F444w_F150wF444w")),
                     ((5.0, 6.5), ("ccd_F277wF356w_F356wF444w", "cmd_F444w_F115wF444w")),
                 ]
-                # plot_cc_cm_grid_raw_minerva(
-                #     ran_key,
-                #     param_collection_fit,
-                #     minerva.spaces,
-                #     fields,
-                #     minerva.filter_info.mag_thresh,
-                #     run_label + "_hi_z",
-                #     fit_diagnostics_save_drn,
-                #     plt_show=False,
-                # )
-                # plot_cc_cm_grid_minerva(
-                #     ran_key,
-                #     param_collection_fit,
-                #     minerva.spaces,
-                #     fields,
-                #     minerva.filter_info.mag_thresh,
-                #     run_label + "_hi_z",
-                #     fit_diagnostics_save_drn,
-                #     plt_show=False,
-                # )
+                plot_cc_cm_grid_raw_survey(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    fields,
+                    minerva.filter_info.mag_thresh,
+                    run_label,
+                    "MINERVA",
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
+                plot_cc_cm_grid_survey(
+                    ran_key,
+                    param_collection_fit,
+                    minerva.spaces,
+                    fields,
+                    minerva.filter_info.mag_thresh,
+                    run_label,
+                    "MINERVA",
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
 
                 emitter_spaces = [
                     # ((1.03, 1.25), ["cmd_F140m_F150wF140m"]),
@@ -1627,25 +1694,27 @@ if __name__ == "__main__":
                     ((5.00, 5.52), ["cmd_F410m_F444wF410m"]),
                     ((5.88, 6.23), ["cmd_F460m_F444wF460m"]),
                 ]
-                plot_cc_cm_grid_raw_minerva(
+                plot_cc_cm_grid_raw_survey(
                     ran_key,
                     param_collection_fit,
                     minerva.spaces,
                     emitter_spaces,
                     minerva.filter_info.mag_thresh,
-                    run_label + "_hi_z",
+                    run_label,
+                    "MINERVA",
                     fit_diagnostics_save_drn,
                     plt_show=False,
                     ncols=5,
                     tag="_emitters",
                 )
-                plot_cc_cm_grid_minerva(
+                plot_cc_cm_grid_survey(
                     ran_key,
                     param_collection_fit,
                     minerva.spaces,
                     emitter_spaces,
                     minerva.filter_info.mag_thresh,
-                    run_label + "_hi_z",
+                    run_label,
+                    "MINERVA",
                     fit_diagnostics_save_drn,
                     plt_show=False,
                     ncols=5,

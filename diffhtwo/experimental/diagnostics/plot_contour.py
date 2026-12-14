@@ -866,16 +866,17 @@ def plot_condccd_grid_raw(
                 plt.close()
 
 
-def plot_cc_cm_grid_minerva(
+def plot_cc_cm_grid_survey(
     ran_key,
     param_collection,
     spaces,
     fields,
     mag_thresh,
     run_label,
+    survey,
     savedir,
     plt_show=True,
-    figsize=(7.1, 1.8),
+    figwidth=7.1,
     tag="",
     ncols=None,
 ):
@@ -888,7 +889,11 @@ def plot_cc_cm_grid_minerva(
         nrows, n_cols = max(len(f) for _, f in fields), len(fields)
 
     fig, ax = plt.subplots(
-        nrows, n_cols, figsize=figsize, constrained_layout=True, squeeze=False
+        nrows,
+        n_cols,
+        figsize=(figwidth, nrows * 1.8),
+        constrained_layout=True,
+        squeeze=False,
     )
     fig.get_layout_engine().set(
         w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05, rect=(0, 0, 1, 0.90)
@@ -949,7 +954,7 @@ def plot_cc_cm_grid_minerva(
 
     fig.legend(
         handles=[
-            mpatches.Patch(color=dusk(0.7), alpha=0.5, label="MINERVA"),
+            mpatches.Patch(color=dusk(0.7), alpha=0.5, label=survey),
             mlines.Line2D(
                 [],
                 [],
@@ -967,22 +972,23 @@ def plot_cc_cm_grid_minerva(
         fontsize=fontsize,
         borderaxespad=0.0,
     )
-    fig.savefig(f"{savedir}/{run_label}_cc_cm_grid{tag}.png", dpi=600)
+    fig.savefig(f"{savedir}/{run_label}_{survey.lower()}_cc_cm_grid{tag}.png", dpi=600)
     if plt_show:
         plt.show()
     plt.close()
 
 
-def plot_cc_cm_grid_raw_minerva(
+def plot_cc_cm_grid_raw_survey(
     ran_key,
     param_collection,
     spaces,
     fields,
     mag_thresh,
     run_label,
+    survey,
     savedir,
     plt_show=True,
-    figsize=(7.1, 1.8),
+    figwidth=7.1,
     tag="",
     ncols=None,
 ):
@@ -1015,12 +1021,16 @@ def plot_cc_cm_grid_raw_minerva(
     norm = LogNorm(data_vals.min(), data_vals.max())
 
     figures = [
-        ("MINERVA", "data", n_data),
+        (survey, "data", n_data),
         ("diffsky", "model", n_model),
     ]
     for label, suffix, densities in figures:
         fig, ax = plt.subplots(
-            nrows, n_cols, figsize=figsize, constrained_layout=True, squeeze=False
+            nrows,
+            n_cols,
+            figsize=(figwidth, nrows * 1.8),
+            constrained_layout=True,
+            squeeze=False,
         )
         fig.get_layout_engine().set(
             w_pad=0.04, h_pad=0.04, wspace=0.05, hspace=0.05, rect=(0, 0, 1, 0.96)
@@ -1062,7 +1072,10 @@ def plot_cc_cm_grid_raw_minerva(
         cbar.ax.tick_params(labelsize=labelsize)
 
         fig.suptitle(label, fontsize=fontsize)
-        fig.savefig(f"{savedir}/{run_label}_cc_cm_grid_raw{tag}_{suffix}.png", dpi=600)
+        fig.savefig(
+            f"{savedir}/{run_label}_{survey.lower()}_cc_cm_grid_raw{tag}_{suffix}.png",
+            dpi=600,
+        )
         if plt_show:
             plt.show()
         plt.close()
@@ -1081,9 +1094,23 @@ def parse_axis_label(s):
     return f"${fmt(bands[0])}$"
 
 
+# def parse_color_labels(name):
+#     x_str, y_str = name.lower().split("_")
+#     return parse_axis_label(x_str), parse_axis_label(y_str)
+
+
 def parse_color_labels(name):
-    x_str, y_str = name.lower().split("_")
-    return parse_axis_label(x_str), parse_axis_label(y_str)
+    labels = []
+    for s in name.lower().split("_"):
+        bands = []
+        for b in re.findall(r"f\d+[a-z]|nb\d+|[a-z]", s):
+            if b.startswith("nb"):
+                b = rf"\mathrm{{NB{int(b[2:])}}}"
+            elif b in {"j", "h", "k"}:
+                b = b.upper()
+            bands.append(b)
+        labels.append("$" + "-".join(bands) + "$")
+    return tuple(labels)
 
 
 def parse_cond_label(name):

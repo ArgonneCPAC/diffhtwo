@@ -45,7 +45,8 @@ Feniks = namedtuple(
     [
         "redshift",
         "mags",
-        "mag_sels",
+        "mags_err",
+        "mags_sels",
         "mags_labels",
         "spaces",
         "zbins",
@@ -75,6 +76,8 @@ LGMP_MIN = 10.0
 LGMP_MAX = 15.0
 LC_SKY_AREA_DEGSQ = 100
 N_Z_PHOT_TABLE = 30
+
+ZP = 25.0
 
 
 SPACES_AT_Z = [
@@ -226,28 +229,32 @@ SPACES_AT_Z = [
 ]
 
 
-def get_mag_ab_col(phot_table, col_name, ZP=25.0):
+def get_mag_ab_col(phot_table, col_name, zp=ZP):
+    flux = phot_table["fcol_" + col_name]
+    err = phot_table["ecol_" + col_name]
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=RuntimeWarning)
-        mag_ab_col = -2.5 * np.log10(phot_table[col_name]) + ZP
+        mag_ab_col = -2.5 * np.log10(flux) + zp
+        mag_err_col = (2.5 / np.log(10)) * err / flux
 
     mag_ab_col[~np.isfinite(mag_ab_col)] = -99.0
-    mag_ab_col = mag_ab_col.data
+    mag_err_col[~np.isfinite(mag_err_col)] = -99.0
 
-    return mag_ab_col
+    return mag_ab_col.data, mag_err_col.data
 
 
-def get_mag_ab_tot(phot_table, col_name, ZP=25.0):
+def get_mag_ab_tot(phot_table, col_name, zp=ZP):
+    flux = phot_table["fcol_" + col_name]
+    err = phot_table["ecol_" + col_name]
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=RuntimeWarning)
-        mag_ab_tot = (
-            -2.5 * np.log10(phot_table[col_name] * phot_table["aper_to_tot_corr"]) + ZP
-        )
+        mag_ab_tot = -2.5 * np.log10(flux * phot_table["aper_to_tot_corr"]) + zp
+        mag_err_tot = (2.5 / np.log(10)) * err / flux
 
     mag_ab_tot[~np.isfinite(mag_ab_tot)] = -99.0
-    mag_ab_tot = mag_ab_tot.data
+    mag_err_tot[~np.isfinite(mag_err_tot)] = -99.0
 
-    return mag_ab_tot
+    return mag_ab_tot.data, mag_err_tot.data
 
 
 def refresh_lh_centroids(DATASET, lh_d_mag):
@@ -332,35 +339,35 @@ def get_feniks_data(
         zout = add_random_rows(zout, N=400)
 
     # get total and optimal aperture (for colors) mags
-    megacam_uS_col = get_mag_ab_col(phot, "fcol_MegaCam_uS")
-    megacam_uS_tot = get_mag_ab_tot(phot, "fcol_MegaCam_uS")
+    megacam_uS_col, megacam_uS_col_err = get_mag_ab_col(phot, "MegaCam_uS")
+    megacam_uS_tot, megacam_uS_tot_err = get_mag_ab_tot(phot, "MegaCam_uS")
 
-    hsc_g_col = get_mag_ab_col(phot, "fcol_HSC_G")
-    hsc_g_tot = get_mag_ab_tot(phot, "fcol_HSC_G")
+    hsc_g_col, hsc_g_col_err = get_mag_ab_col(phot, "HSC_G")
+    hsc_g_tot, hsc_g_tot_err = get_mag_ab_tot(phot, "HSC_G")
 
-    hsc_r_col = get_mag_ab_col(phot, "fcol_HSC_R")
-    hsc_r_tot = get_mag_ab_tot(phot, "fcol_HSC_R")
+    hsc_r_col, hsc_r_col_err = get_mag_ab_col(phot, "HSC_R")
+    hsc_r_tot, hsc_r_tot_err = get_mag_ab_tot(phot, "HSC_R")
 
-    hsc_i_col = get_mag_ab_col(phot, "fcol_HSC_I")
-    hsc_i_tot = get_mag_ab_tot(phot, "fcol_HSC_I")
+    hsc_i_col, hsc_i_col_err = get_mag_ab_col(phot, "HSC_I")
+    hsc_i_tot, hsc_i_tot_err = get_mag_ab_tot(phot, "HSC_I")
 
-    nb0816_col = get_mag_ab_col(phot, "fcol_NB0816")
-    nb0816_tot = get_mag_ab_tot(phot, "fcol_NB0816")
+    nb0816_col, nb0816_col_err = get_mag_ab_col(phot, "NB0816")
+    nb0816_tot, nb0816_tot_err = get_mag_ab_tot(phot, "NB0816")
 
-    hsc_z_col = get_mag_ab_col(phot, "fcol_HSC_Z")
-    hsc_z_tot = get_mag_ab_tot(phot, "fcol_HSC_Z")
+    hsc_z_col, hsc_z_col_err = get_mag_ab_col(phot, "HSC_Z")
+    hsc_z_tot, hsc_z_tot_err = get_mag_ab_tot(phot, "HSC_Z")
 
-    nb0921_col = get_mag_ab_col(phot, "fcol_NB0921")
-    nb0921_tot = get_mag_ab_tot(phot, "fcol_NB0921")
+    nb0921_col, nb0921_col_err = get_mag_ab_col(phot, "NB0921")
+    nb0921_tot, nb0921_tot_err = get_mag_ab_tot(phot, "NB0921")
 
-    uds_J_col = get_mag_ab_col(phot, "fcol_UDS_J")
-    uds_J_tot = get_mag_ab_tot(phot, "fcol_UDS_J")
+    uds_J_col, uds_J_col_err = get_mag_ab_col(phot, "UDS_J")
+    uds_J_tot, uds_J_tot_err = get_mag_ab_tot(phot, "UDS_J")
 
-    uds_H_col = get_mag_ab_col(phot, "fcol_UDS_H")
-    uds_H_tot = get_mag_ab_tot(phot, "fcol_UDS_H")
+    uds_H_col, uds_H_col_err = get_mag_ab_col(phot, "UDS_H")
+    uds_H_tot, uds_H_tot_err = get_mag_ab_tot(phot, "UDS_H")
 
-    uds_K_col = get_mag_ab_col(phot, "fcol_UDS_K")
-    uds_K_tot = get_mag_ab_tot(phot, "fcol_UDS_K")
+    uds_K_col, uds_K_col_err = get_mag_ab_col(phot, "UDS_K")
+    uds_K_tot, uds_K_tot_err = get_mag_ab_tot(phot, "UDS_K")
 
     """
     The FENIKS_AREA_DEG2 is calculated using individual band masks which were used to assign
@@ -400,33 +407,53 @@ def get_feniks_data(
 
     megacam_uS_col = megacam_uS_col[clean]
     megacam_uS_tot = megacam_uS_tot[clean]
+    megacam_uS_col_err = megacam_uS_col_err[clean]
+    megacam_uS_tot_err = megacam_uS_tot_err[clean]
 
     hsc_g_col = hsc_g_col[clean]
     hsc_g_tot = hsc_g_tot[clean]
+    hsc_g_col_err = hsc_g_col_err[clean]
+    hsc_g_tot_err = hsc_g_tot_err[clean]
 
     hsc_r_col = hsc_r_col[clean]
     hsc_r_tot = hsc_r_tot[clean]
+    hsc_r_col_err = hsc_r_col_err[clean]
+    hsc_r_tot_err = hsc_r_tot_err[clean]
 
     hsc_i_col = hsc_i_col[clean]
     hsc_i_tot = hsc_i_tot[clean]
+    hsc_i_col_err = hsc_i_col_err[clean]
+    hsc_i_tot_err = hsc_i_tot_err[clean]
 
     nb0816_col = nb0816_col[clean]
     nb0816_tot = nb0816_tot[clean]
+    nb0816_col_err = nb0816_col_err[clean]
+    nb0816_tot_err = nb0816_tot_err[clean]
 
     hsc_z_col = hsc_z_col[clean]
     hsc_z_tot = hsc_z_tot[clean]
+    hsc_z_col_err = hsc_z_col_err[clean]
+    hsc_z_tot_err = hsc_z_tot_err[clean]
 
     nb0921_col = nb0921_col[clean]
     nb0921_tot = nb0921_tot[clean]
+    nb0921_col_err = nb0921_col_err[clean]
+    nb0921_tot_err = nb0921_tot_err[clean]
 
     uds_J_col = uds_J_col[clean]
     uds_J_tot = uds_J_tot[clean]
+    uds_J_col_err = uds_J_col_err[clean]
+    uds_J_tot_err = uds_J_tot_err[clean]
 
     uds_H_col = uds_H_col[clean]
     uds_H_tot = uds_H_tot[clean]
+    uds_H_col_err = uds_H_col_err[clean]
+    uds_H_tot_err = uds_H_tot_err[clean]
 
     uds_K_col = uds_K_col[clean]
     uds_K_tot = uds_K_tot[clean]
+    uds_K_col_err = uds_K_col_err[clean]
+    uds_K_tot_err = uds_K_tot_err[clean]
 
     mags = np.vstack(
         (
@@ -440,6 +467,21 @@ def get_feniks_data(
             uds_J_tot,
             uds_H_tot,
             uds_K_tot,
+        )
+    ).T
+
+    mags_err = np.vstack(
+        (
+            megacam_uS_tot_err,
+            hsc_g_tot_err,
+            hsc_r_tot_err,
+            hsc_i_tot_err,
+            nb0816_tot_err,
+            hsc_z_tot_err,
+            nb0921_tot_err,
+            uds_J_tot_err,
+            uds_H_tot_err,
+            uds_K_tot_err,
         )
     ).T
 
@@ -461,9 +503,9 @@ def get_feniks_data(
         HSC_G=(20.6, 25.4),
         HSC_R=(19.8, 25.1),
         HSC_I=(19.0, 25.0),
-        NB0816=(19.0, 25.0),
+        NB0816=(19.0, 24.3),
         HSC_Z=(18.8, 24.7),
-        NB0921=(18.8, 24.7),
+        NB0921=(18.8, 24.4),
         UDS_J=(18.4, 24.3),
         UDS_H=(18.2, 24.2),
         UDS_K=(18.0, FENIKS_MAGK_THRESH),
@@ -489,7 +531,7 @@ def get_feniks_data(
 
         mag_sel_per_band.append(mag_sel)
 
-    mag_sels = np.vstack(mag_sel_per_band).T
+    mags_sels = np.vstack(mag_sel_per_band).T
     filter_info = FilterInfo(feniks_mag_thresh, tcurves)
 
     # derive colors from mags
@@ -591,7 +633,7 @@ def get_feniks_data(
             md_z,
             md_fit,
             z_best,
-            mag_sels,
+            mags_sels,
             mags,
             K_idx,
             d_mag_1d,
@@ -605,7 +647,7 @@ def get_feniks_data(
             ccd_z,
             ccd_fit,
             z_best,
-            mag_sels,
+            mags_sels,
             mags,
             K_idx,
             d_mag_2d,
@@ -620,13 +662,15 @@ def get_feniks_data(
             cmd_z,
             cmd_fit,
             z_best,
-            mag_sels,
+            mags_sels,
             mags,
             K_idx,
             d_mag_2d,
             gauss_sig_2d,
             lc_sky_area_degsq,
             data_sky_area_degsq=FENIKS_AREA_DEG2,
+            mags_err=mags_err,
+            ZP=ZP,
         )
 
         condc_z_lists = get_condc_spaces_at_z(
@@ -635,7 +679,7 @@ def get_feniks_data(
             condc_z,
             condc_fit,
             z_best,
-            mag_sels,
+            mags_sels,
             mags,
             K_idx,
             d_mag_1d,
@@ -650,7 +694,7 @@ def get_feniks_data(
             condccd_z,
             condccd_fit,
             z_best,
-            mag_sels,
+            mags_sels,
             mags,
             K_idx,
             d_mag_2d,
@@ -676,7 +720,8 @@ def get_feniks_data(
     return Feniks(
         z_best,
         mags,
-        mag_sels,
+        mags_err,
+        mags_sels,
         mag_labels,
         spaces,
         z_bins,

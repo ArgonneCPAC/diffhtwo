@@ -71,7 +71,7 @@ MinervaPhot = namedtuple(
         "redshift",
         "mags",
         "mags_err",
-        "sels",
+        "mags_sels",
         "parent_cut_idx",
         "mags_labels",
         "spaces",
@@ -444,7 +444,7 @@ def get_minerva_phot(
 
     mags = np.vstack(mag_per_band).T
     mags_err = np.vstack(mag_err_per_band).T
-    sels = np.vstack(sel_per_band).T
+    mags_sels = np.vstack(sel_per_band).T
 
     filter_info = FilterInfo(minerva_mag_thresh, tcurves)
 
@@ -521,7 +521,7 @@ def get_minerva_phot(
             md_z,
             md_fit,
             z_best,
-            sels,
+            mags_sels,
             mags,
             f444w_idx,
             d_mag_1d,
@@ -537,7 +537,7 @@ def get_minerva_phot(
             ccd_z,
             ccd_fit,
             z_best,
-            sels,
+            mags_sels,
             mags,
             f444w_idx,
             d_mag_2d,
@@ -554,7 +554,7 @@ def get_minerva_phot(
             cmd_z,
             cmd_fit,
             z_best,
-            sels,
+            mags_sels,
             mags,
             f444w_idx,
             d_mag_2d,
@@ -573,7 +573,7 @@ def get_minerva_phot(
             condc_z,
             condc_fit,
             z_best,
-            sels,
+            mags_sels,
             mags,
             f444w_idx,
             d_mag_1d,
@@ -590,7 +590,7 @@ def get_minerva_phot(
             condccd_z,
             condccd_fit,
             z_best,
-            sels,
+            mags_sels,
             mags,
             f444w_idx,
             d_mag_2d,
@@ -619,7 +619,7 @@ def get_minerva_phot(
         z_best,
         mags,
         mags_err,
-        sels,
+        mags_sels,
         f444w_idx,
         mag_labels,
         spaces,
