@@ -9,7 +9,7 @@ halo_seed: 1
 ran_seed: 0
 
 f_seed_const: 0.15
-f_seed_drn: /path/to/f_seed_files
+f_seed_n: 10
 
 fisher_num_samples: 2
 

@@ -48,6 +48,7 @@ if __name__ == "__main__":
         + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
     )
     out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/halo{cfg["halo_seed"]}/'
+    fits_drn = f'{cfg["base_path"]}/fits/{cfg["run_label"]}'
 
     os.makedirs(out_drn, exist_ok=True)
     with open(out_drn + "config.yaml", "w") as f:
@@ -102,9 +103,11 @@ if __name__ == "__main__":
     surveys = ("sdss", "feniks", "minerva")
     if cfg.get("f_seed_const") is not None:
         f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
-    elif cfg.get("f_seed_drn") is not None:
+    elif cfg.get("f_seed_n") is not None:
         f_seeds = {
-            s: np.load(f'{cfg["f_seed_drn"]}/f_seed_{s}.npy', allow_pickle=True).item()
+            s: np.load(
+                f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
+            ).item()
             for s in surveys
         }
     else:
