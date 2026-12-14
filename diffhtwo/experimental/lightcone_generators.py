@@ -46,7 +46,7 @@ def generate_lc_data(
         *lc_args,
         cosmo_params=cosmo_params,
         logmp_cutoff=logmp_cutoff,
-        n_sfh_table=n_sfh_table,
+        # n_sfh_table=n_sfh_table,
     )
     if apply_igm:
         precomputed_ssp_mag_table_w_igm = igm.apply_igm_to_ssp_mag_table(
