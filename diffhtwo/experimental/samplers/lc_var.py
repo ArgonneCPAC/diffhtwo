@@ -42,6 +42,25 @@ def get_N_pred(sed_key, param_collection, fitting_data):
     return N_pred
 
 
+def _bin_centers(data, keys):
+    spaces = [
+        (name, s)
+        for zs in data.spaces
+        for name in zs._fields
+        if name not in ("z_min", "z_max", "lc_data")
+        for s in (
+            getattr(zs, name)
+            if isinstance(getattr(zs, name), list)
+            else [getattr(zs, name)]
+        )
+    ]
+    out = {}
+    for k, (name, s) in zip(keys, spaces, strict=True):
+        assert k[1] == name, (k, name)
+        out[k] = 0.5 * (np.asarray(s.bin_lo) + np.asarray(s.bin_hi))
+    return out
+
+
 def collect_and_save_N_pred(
     halo_seeds,
     param_collection,
@@ -58,6 +77,7 @@ def collect_and_save_N_pred(
 ):
     sdss_sed_key, feniks_sed_key, minerva_sed_key = sed_keys
     N_preds = {"sdss": [], "feniks": [], "minerva": []}
+    bin_centers = {}
 
     for halo_seed in halo_seeds:
         sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(jran.key(halo_seed), 3)
@@ -70,7 +90,9 @@ def collect_and_save_N_pred(
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
         )
-        N_preds["sdss"].append(get_N_pred(sdss_sed_key, param_collection, sdss_data))
+        N_pred = get_N_pred(sdss_sed_key, param_collection, sdss_data)
+        bin_centers.setdefault("sdss", _bin_centers(sdss_data, N_pred))
+        N_preds["sdss"].append(N_pred)
         del sdss_data
 
         feniks_data = load_feniks.get_feniks_fitting_data(
@@ -81,9 +103,9 @@ def collect_and_save_N_pred(
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
         )
-        N_preds["feniks"].append(
-            get_N_pred(feniks_sed_key, param_collection, feniks_data)
-        )
+        N_pred = get_N_pred(feniks_sed_key, param_collection, feniks_data)
+        bin_centers.setdefault("feniks", _bin_centers(feniks_data, N_pred))
+        N_preds["feniks"].append(N_pred)
         del feniks_data
 
         minerva_data = load_minerva.get_minerva_phot_fitting_data(
@@ -95,27 +117,33 @@ def collect_and_save_N_pred(
             lgmp_max=lgmp_max,
             apply_igm=apply_igm,
         )
-        N_preds["minerva"].append(
-            get_N_pred(minerva_sed_key, param_collection, minerva_data)
-        )
+        N_pred = get_N_pred(minerva_sed_key, param_collection, minerva_data)
+        bin_centers.setdefault("minerva", _bin_centers(minerva_data, N_pred))
+        N_preds["minerva"].append(N_pred)
         del minerva_data
 
         gc.collect()
         jax.clear_caches()
 
     for survey, N_pred_list in N_preds.items():
+        n = len(N_pred_list)
         f_seed = {}
+        stacks = {}
         for k in N_pred_list[0]:
             stack = np.stack([N_pred[k] for N_pred in N_pred_list])
+            stacks[k] = stack
             f_seed[k] = stack.std(0, ddof=1) / np.maximum(stack.mean(0), 1e-30)
-            print(f_seed[k])
+        bc = bin_centers[survey]
         np.save(
-            f"{savedir}/f_seed_{survey}_n{len(N_pred_list)}.npy",
-            f_seed,
+            f"{savedir}/f_seed_{survey}_n{n}.npy",
+            {"f_seed": f_seed, "bin_center": bc},
             allow_pickle=True,
         )
-
-    return N_preds
+        np.save(
+            f"{savedir}/N_pred_{survey}_n{n}.npy",
+            {"N_pred": stacks, "bin_center": bc},
+            allow_pickle=True,
+        )
 
 
 def with_f_seed(space, f_seed):
