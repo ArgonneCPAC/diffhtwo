@@ -139,15 +139,16 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
         for z_data, fields in fitted_spaces(dataset)
     ]
     minerva_sources = list(fitted_spaces(minerva))
+    n_panels = len(sources) + len(minerva_sources)
 
     fig, ax = plt.subplots(
-        2, len(sources), figsize=(7.1, 4.2), constrained_layout=True, squeeze=False
+        2, 5, figsize=(7.1, 4.2), constrained_layout=True, squeeze=False
     )
 
     palette = minerva_colors(max(len(fields) for _, _, fields, _ in sources))
 
     panels = []
-    for a, (survey, z_data, fields, mag_thresh) in zip(ax[0], sources):
+    for a, (survey, z_data, fields, mag_thresh) in zip(ax.flat, sources):
         colors = palette[: len(fields)]
         panels.append(
             dict(
@@ -177,7 +178,7 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
         )
         if band.lower() in fitted_bands
     }
-    for a, (z_data, fields) in zip(ax[1], minerva_sources):
+    for a, (z_data, fields) in zip(ax.flat[len(sources) :], minerva_sources):
         bands = [f.removeprefix("md_").lower() for f in fields]
         panels.append(
             dict(
@@ -308,11 +309,11 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
 
         a.set_ylim(y_min, y_max)
 
-    for a in ax[1, len(minerva_sources) :]:
+    for a in ax.flat[n_panels:]:
         a.axis("off")
 
-    if len(minerva_sources) < len(sources):
-        ax[1, len(minerva_sources)].legend(
+    if n_panels < ax.size:
+        ax.flat[n_panels].legend(
             handles=[
                 Line2D(
                     [],
@@ -362,7 +363,8 @@ def plot_app_mag_pulls_sdss_feniks_minerva(
             for z_data, fields in fitted_spaces(minerva)
         ],
     ]
-    ncols = max(len(r) for r in rows)
+    ncols = 5
+    rows = [sum(rows, [])[i * ncols : (i + 1) * ncols] for i in range(2)]
 
     bands = list(
         dict.fromkeys(
@@ -464,7 +466,7 @@ def plot_app_mag_funcs_sdss_feniks(
     feniks_fields = fields
 
     fig_width = 7.1
-    fig_height = 2.6
+    fig_height = 2.2
 
     fontsize = 10
     labelsize = 10
@@ -489,10 +491,7 @@ def plot_app_mag_funcs_sdss_feniks(
         a = ax[col]
 
         z_min, z_max = float(model.z_min), float(model.z_max)
-        if survey == "SDSS":
-            z_min_label, z_max_label = f"{z_min:.2f}", f"{z_max:.1f}"
-        else:
-            z_min_label, z_max_label = f"{z_min:.1f}", f"{z_max:.1f}"
+        z_min_label, z_max_label = f"{z_min:.2f}", f"{z_max:.2f}"
         a.set_title(f"{z_min_label} < z < {z_max_label}\n{survey}", fontsize=fontsize)
 
         xs, ys = [], []

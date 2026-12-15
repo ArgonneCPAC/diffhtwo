@@ -23,9 +23,9 @@ skip_epochs_lt: -1
 skip_epochs_gt: 40
 
 plot_sdss: False
-plot_feniks: True
+plot_feniks: False
 plot_hizels: False
-plot_minerva: True
+plot_minerva: False
 
 num_halos : 5000
 sky_area_degsq: 1

@@ -104,6 +104,7 @@ def plot_cc_or_cm_grid(
     minerva_mag_thresh,
     run_label,
     savedir,
+    ncols=5,
     tag="cc",
     plt_show=True,
     figsize=(7.1, 3.4),
@@ -124,7 +125,6 @@ def plot_cc_or_cm_grid(
         minerva_fields,
         minerva_mag_thresh,
     )
-    ncols = max(p[1] for p in panels) + 1
 
     fig, ax = plt.subplots(
         2, ncols, figsize=figsize, constrained_layout=True, squeeze=False
@@ -205,6 +205,7 @@ def plot_cc_or_cm_grid_raw(
     minerva_mag_thresh,
     run_label,
     savedir,
+    ncols=5,
     tag="cc",
     plt_show=True,
     figsize=(7.1, 3.4),
@@ -225,7 +226,6 @@ def plot_cc_or_cm_grid_raw(
         minerva_fields,
         minerva_mag_thresh,
     )
-    ncols = max(p[1] for p in panels) + 1
 
     n_data = [p[4].N_data / p[4].vol_mpc3_data for p in panels]
     n_model = [p[4].N_model / p[4].vol_mpc3_model for p in panels]
