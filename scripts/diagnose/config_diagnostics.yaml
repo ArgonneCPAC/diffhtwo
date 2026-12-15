@@ -22,10 +22,10 @@ bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf0
 skip_epochs_lt: -1
 skip_epochs_gt: 40
 
-plot_sdss: True
-plot_feniks: True
+plot_sdss: False
+plot_feniks: False
 plot_hizels: False
-plot_minerva: True
+plot_minerva: False
 
 plot_all: True
 
@@ -50,7 +50,7 @@ plots:
 
   plot_exsitu_frac_z0: False
 
-  plot_color_contours: True
+  plot_color_contours: False
   plot_cond_colors: False
   plot_condccd: False
   

@@ -76,7 +76,6 @@ from diffhtwo.experimental.diagnostics.plot_mag_redshift import (
     compare_models_in_mag_z_sfr,
 )
 from diffhtwo.experimental.diagnostics.plot_phot import (
-    plot_app_mag_funcs_minerva,
     plot_app_mag_funcs_sdss_feniks,
     plot_app_mag_funcs_sdss_feniks_minerva,
     plot_app_mag_pulls_sdss_feniks_minerva,
@@ -237,16 +236,20 @@ if __name__ == "__main__":
         line_wave_table_ha_uv = jnp.array(ssp_data_ha_uv.ssp_emline_wave)
 
         ran_key = jran.key(0)
+
+        feniks_d_mag_1d = 0.5
+        sdss_d_mag_1d = 0.3
         minerva_d_mag_1d = 0.5
+
         feniks_d_mag_2d = 0.2
         sdss_d_mag_2d = 0.1
         minerva_d_mag_2d = 0.3
-        d_mag_1d = 0.5
+
         feniks = load_feniks.get_feniks_data(
             feniks_drn,
             ran_key,
             ssp_data_ha,
-            d_mag_1d=d_mag_1d,
+            d_mag_1d=feniks_d_mag_1d,
             d_mag_2d=feniks_d_mag_2d,
             num_halos=num_halos,
             lgmp_min=lgmp_min,
@@ -256,7 +259,7 @@ if __name__ == "__main__":
             sdss_drn,
             ran_key,
             ssp_data_ha,
-            d_mag_1d=d_mag_1d,
+            d_mag_1d=sdss_d_mag_1d,
             d_mag_2d=sdss_d_mag_2d,
             num_halos=num_halos,
             lgmp_min=lgmp_min,
@@ -1604,17 +1607,7 @@ if __name__ == "__main__":
                 lgmp_min=lgmp_min,
                 lgmp_max=lgmp_max,
             )
-            if cfg["plots"]["plot_app_mag_funcs"]:
-                print("Generating MINERVA app mag funcs plot...")
 
-                plot_app_mag_funcs_minerva(
-                    minerva,
-                    run_label,
-                    param_collection_fit,
-                    ran_key,
-                    fit_diagnostics_save_drn,
-                    plt_show=False,
-                )
             if cfg["plots"]["plot_cond_colors"]:
                 print("Generating MINERVA conditional color PDFs...")
                 minerva_cond = load_minerva.get_minerva_phot(
