@@ -7,7 +7,7 @@ from ..space_utils import get_filt_indx, get_N_1d, get_N_2d
 
 
 def test_get_N_1d(feniks, K_idx=-1):
-    mag_sels = feniks.mag_sels
+    mag_sels = feniks.mags_sels
 
     sel = mag_sels[:, K_idx]
     mag_selected = feniks.mags[sel]
@@ -20,7 +20,7 @@ def test_get_N_1d(feniks, K_idx=-1):
 
 
 def test_get_N_2d(feniks, u_idx=0, g_idx=1, r_idx=2, K_idx=-1):
-    mag_sels = feniks.mag_sels
+    mag_sels = feniks.mags_sels
 
     sel = (
         mag_sels[:, u_idx]
