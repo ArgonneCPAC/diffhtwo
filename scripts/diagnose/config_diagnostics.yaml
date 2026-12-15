@@ -49,11 +49,11 @@ plots:
   plot_cond_colors: False
   plot_condccd: False
   
-  plot_uv: True
+  plot_uv: False
   plot_uv_scatter: False
   plot_halpha_lf: False
   plot_halpha_mstar: False
-  plot_ha_mhalo: True
+  plot_ha_mhalo: False
 
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: False
