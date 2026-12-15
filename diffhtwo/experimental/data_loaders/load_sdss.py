@@ -66,47 +66,25 @@ N_Z_PHOT_TABLE = 30
 
 SPACES_AT_Z = [
     {
-        "z": (0.02, 0.1),
+        "z": (0.02, 0.2),
         "md": [
-            ("u", True, (0.02, 0.1)),
-            ("g", True, (0.02, 0.1)),
-            ("r", True, (0.02, 0.1)),
-            ("i", True, (0.02, 0.1)),
-            ("z", True, (0.02, 0.1)),
+            ("u", True, (0.02, 0.2)),
+            ("g", True, (0.02, 0.2)),
+            ("r", True, (0.02, 0.2)),
+            ("i", True, (0.02, 0.2)),
+            ("z", True, (0.02, 0.2)),
         ],
-        "ccd": [("Ur_ri", True, (0.02, 0.1)), ("Gr_ri", True, (0.02, 0.1))],
-        "cmd": [("R_ur", True, (0.02, 0.1)), ("R_ri", True, (0.02, 0.1))],
+        "ccd": [("Ur_ri", True, (0.02, 0.2)), ("Gr_ri", True, (0.02, 0.2))],
+        "cmd": [("R_ur", True, (0.02, 0.2)), ("R_ri", True, (0.02, 0.2))],
         "condc": [
-            ("R_ug", False, (0.02, 0.1)),
-            ("R_ur", False, (0.02, 0.1)),
-            ("R_gr", False, (0.02, 0.1)),
-            ("R_ri", False, (0.02, 0.1)),
+            ("R_ug", False, (0.02, 0.2)),
+            ("R_ur", False, (0.02, 0.2)),
+            ("R_gr", False, (0.02, 0.2)),
+            ("R_ri", False, (0.02, 0.2)),
         ],
         "condccd": [
-            ("R_ug_gr", False, (0.02, 0.1)),
-            ("R_gr_ri", True, (0.02, 0.1)),
-        ],
-    },
-    {
-        "z": (0.1, 0.2),
-        "md": [
-            ("u", True, (0.1, 0.2)),
-            ("g", True, (0.1, 0.2)),
-            ("r", True, (0.1, 0.2)),
-            ("i", True, (0.1, 0.2)),
-            ("z", True, (0.1, 0.2)),
-        ],
-        "ccd": [("Ur_ri", True, (0.1, 0.2)), ("Gr_ri", True, (0.1, 0.2))],
-        "cmd": [("R_ur", True, (0.1, 0.2)), ("R_ri", True, (0.1, 0.2))],
-        "condc": [
-            ("R_ug", False, (0.1, 0.2)),
-            ("R_ur", False, (0.1, 0.2)),
-            ("R_gr", False, (0.1, 0.2)),
-            ("R_ri", False, (0.1, 0.2)),
-        ],
-        "condccd": [
-            ("R_ug_gr", False, (0.1, 0.2)),
-            ("R_gr_ri", True, (0.1, 0.2)),
+            ("R_ug_gr", False, (0.02, 0.2)),
+            ("R_gr_ri", True, (0.02, 0.2)),
         ],
     },
 ]
@@ -245,12 +223,19 @@ def get_sdss_data(
     n_z_phot_table=N_Z_PHOT_TABLE,
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
+    # sdss_mag_thresh = SdssFilters(
+    #     sdss_u=(16.2, 19.0),
+    #     sdss_g=(14.5, 18.0),
+    #     sdss_r=(14.0, SDSS_MAGR_THRESH),  # SDSS_MAGR_THRESH=17.5
+    #     sdss_i=(13.5, 17.0),
+    #     sdss_z=(13.5, 16.7),
+    # )
     sdss_mag_thresh = SdssFilters(
-        sdss_u=(16.2, 19.0),
-        sdss_g=(14.5, 18.0),
-        sdss_r=(14.0, SDSS_MAGR_THRESH),  # SDSS_MAGR_THRESH=17.5
-        sdss_i=(13.5, 17.0),
-        sdss_z=(13.5, 16.7),
+        sdss_u=(17.0, 19.0),
+        sdss_g=(15.5, 18.0),
+        sdss_r=(15.0, SDSS_MAGR_THRESH),  # SDSS_MAGR_THRESH=17.5
+        sdss_i=(14.5, 17.0),
+        sdss_z=(14.5, 16.7),
     )
     sdss, mag_sels, sdss_area_degsq, r_idx = load_sdss_cuts_applied(
         drn, sdss_mag_thresh

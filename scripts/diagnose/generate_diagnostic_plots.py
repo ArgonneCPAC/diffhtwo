@@ -252,34 +252,10 @@ if __name__ == "__main__":
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
         )
-        sdss_spaces_at_z = [
-            {
-                "z": (0.02, 0.2),
-                "md": [
-                    ("u", True, (0.02, 0.2)),
-                    ("g", True, (0.02, 0.2)),
-                    ("r", True, (0.02, 0.2)),
-                    ("i", True, (0.02, 0.2)),
-                    ("z", True, (0.02, 0.2)),
-                ],
-                "ccd": [("Ur_ri", True, (0.02, 0.2)), ("Gr_ri", True, (0.02, 0.2))],
-                "cmd": [("R_ur", True, (0.02, 0.2)), ("R_gr", True, (0.02, 0.2))],
-                "condc": [
-                    ("R_ur", False, (0.02, 0.2)),
-                    ("R_gr", False, (0.02, 0.2)),
-                    ("R_ri", False, (0.02, 0.2)),
-                ],
-                "condccd": [
-                    ("R_ug_gr", False, (0.02, 0.2)),
-                    ("R_gr_ri", False, (0.02, 0.2)),
-                ],
-            },
-        ]
         sdss = load_sdss.get_sdss_data(
             sdss_drn,
             ran_key,
             ssp_data_ha,
-            spaces_at_z=sdss_spaces_at_z,
             d_mag_1d=d_mag_1d,
             d_mag_2d=sdss_d_mag_2d,
             num_halos=num_halos,
@@ -308,687 +284,695 @@ if __name__ == "__main__":
             lgmp_max=lgmp_max,
         )
 
-        if cfg["plots"]["plot_satquench_model"]:
-            plot_satquench_model(
-                param_collection_fit.diffstarpop_params,
-                "fit",
-                fit_diagnostics_save_drn,
-                plt_show=False,
-            )
-
-        # Plot feniks Avpop
-        if cfg["plots"]["plot_avpop"]:
-            print("Generating Avpop plot...")
-            _ = make_avpop_mono_comparison_plots(
-                param_collection_fit.spspop_params.dustpop_params.avpop_params,
-                fname=fit_diagnostics_save_drn + "/avpop_mono.png",
-            )
-
-        if cfg["plots"]["plot_burstpop"]:
-            print("Generating fburstpop plot...")
-            _ = make_fburstpop_comparison_plot(
-                param_collection_fit.spspop_params.burstpop_params.fburstpop_params,
-                fname=fit_diagnostics_save_drn + "/burstpop.png",
-                label1="fit",
-            )
-
-        if cfg["plots"]["plot_ha_mhalo"]:
-            print("Generating H-alpha Mhalo plots...")
-            plot_ha_mhalo_mc(
-                ran_key,
-                param_collection_fit,
-                sdss.filter_info.tcurves,
-                ssp_data_ha_uv,
-                line_wave_table_ha_uv,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_sub_min=lgmp_min,
-                lgmp_max=14.0,
-                area_scale_factor=1,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_uv"]:
-            print("Generating UV plots...")
-
-            # plot_uvlf(
-            #     ran_key,
-            #     param_collection_fit,
-            #     line_wave_table_uv,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     cfg["bouwens21_drn"],
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     num_halos=num_halos * 2,
-            #     plt_show=False,
-            # )
-
-            # plot_uv_mstar(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins_uv_mstar,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     line_wave_table_uv,
-            #     num_halos * int(len(zbins_uv_mstar) / 2),
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # plot_uv_mstar_density(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins_uv_mstar,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     line_wave_table_uv,
-            #     num_halos * int(len(zbins_uv_mstar) / 2),
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # plot_uv_mhalo_density(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins_uv_mstar,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     line_wave_table_uv,
-            #     num_halos,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            plot_uv_mhalo_mc(
-                ran_key,
-                param_collection_fit,
-                sdss.filter_info.tcurves,
-                ssp_data_ha_uv,
-                line_wave_table_ha_uv,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_sub_min=lgmp_min,
-                lgmp_max=14.0,
-                area_scale_factor=1,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_uv_scatter"]:
-            print("Generating MUV|Mh scatter plots...")
-            zbins_uv = [
-                (0.3, 0.5),
-                (0.7, 0.9),
-                (1.3, 1.7),
-                (2.0, 2.5),
-                (2.5, 3.5),
-                (3.5, 4.5),
-                (4.5, 5.5),
-                (5.5, 6.5),
-            ]
-
-            # plot_uv_scatter_mhalo(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins_uv,
-            #     ssp_data_uv,
-            #     sdss.filter_info.tcurves,
-            #     line_wave_table_uv,
-            #     num_halos,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=9.75,
-            #     lgmp_max=12.5,
-            #     plt_show=False,
-            # )
-
-            plot_uv_pdf_burst_baselines(
-                ran_key,
-                param_collection_fit,
-                zbins_uv,
-                ssp_data_uv,
-                sdss.filter_info.tcurves,
-                line_wave_table_uv,
-                num_halos,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=9.75,
-                lgmp_max=12.5,
-                plt_show=False,
-            )
-        if cfg["plots"]["plot_ha_uv_lf"]:
-            print("Generating Ha and UV LFs...")
-            plot_ha_uv_lf(
-                ran_key,
-                minerva_halpha_drn,
-                cfg["bouwens21_drn"],
-                param_collection_fit,
-                ssp_data_ha,
-                halpha_wave_aa,
-                ssp_data_uv,
-                sdss.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_exsitu_frac_z0"]:
-            print("Generating ex_situ_frac_z0 plot...")
-            plot_ex_situ_frac_z0(
-                ran_key,
-                param_collection_fit,
-                num_halos,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                frac_ex_situ_lit_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_smhm"]:
-            print("Generating SMHM plots...")
-            zbins_smhm = np.array(
-                [
-                    [0.02, 0.2],
-                    [0.2, 0.5],
-                    [0.5, 1.0],
-                    [1.0, 2.0],
-                    [2.0, 3.0],
-                    [3.0, 4.0],
-                    [4.0, 5.0],
-                    [5.0, 6.5],
-                ]
-            )
-            plot_smhm(
-                ran_key,
-                param_collection_fit,
-                zbins_smhm,
-                num_halos,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-            # plot_smhm_cen_sat(
-            #     ran_key,
-            #     param_collection_fit,
-            #     num_halos,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     um_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # plot_smhm_ratio_cen_sat(
-            #     ran_key,
-            #     param_collection_fit,
-            #     num_halos,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     um_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # plot_smhm_hexbin(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins,
-            #     num_halos,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     run_label,
-            #     fit_diagnostics_save_drn,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-        if cfg["plots"]["plot_fq"]:
-            print("Generating fq plots...")
-            plot_fq(
-                ran_key,
-                param_collection_fit,
-                zbins,
-                num_halos,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                fq_drn,
-                um_fq_drn,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-        if cfg["plots"]["plot_q_func"]:
-            print("Generating q_func plot...")
-            plot_q_func(
-                ran_key,
-                param_collection_fit,
-                2.0,
-                6.0,
-                0.2,
-                num_halos,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                q_funcs_drn,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_sfms"]:
-            print("Generating SFMS plots...")
-
-            # plot_sfms(
-            #     ran_key,
-            #     param_collection_fit,
-            #     zbins,
-            #     num_halos,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     "diffsky",
-            #     fit_diagnostics_save_drn,
-            #     plt_show=False,
-            # )
-
-            plot_sfms_hexbin(
-                ran_key,
-                param_collection_fit,
-                zbins,
-                num_halos,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-        if cfg["plots"]["plot_fburst_mh_z"]:
-            print("Generating lgfburst plot...")
-            plot_lgfburst_smooth(
-                ran_key,
-                param_collection_fit,
-                0.02,
-                6.0,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-        if cfg["plots"]["plot_fburst_ha_uv"]:
-            print("Generating lgfburst ha uv plot...")
-            plot_lgfburst_ha_uv(
-                ran_key,
-                param_collection_fit,
-                0.02,
-                6.0,
-                ssp_data_ha_uv,
-                feniks.filter_info.tcurves,
-                line_wave_table_ha_uv,
-                run_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-            plot_lgfburst_ha(
-                ran_key,
-                param_collection_fit,
-                0.02,
-                6.0,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                line_wave_table_ha,
-                run_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_burst_ratio"]:
-            print("Generating burst ratio plot...")
-            zbins_b_ratio = [
-                (0.3, 1.0),
-                (1.0, 2.0),
-                (2.0, 3.0),
-                (3.0, 4.0),
-                (4.0, 5.0),
-                (5.0, 6.0),
-            ]
-            plot_burst_ratio(
-                ran_key,
-                param_collection_fit,
-                zbins_b_ratio,
-                ssp_data_ha,
-                sdss.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_halpha_uv_ratio"]:
-            print("Generating H-alpha-to-UV ratio plot...")
-
-            plot_halpha_uv_ratio(
-                ran_key,
-                0.2,
-                6.0,
-                param_collection_fit,
-                line_wave_table_ha_uv,
-                ssp_data_ha_uv,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                num_halos=num_halos,
-                plt_show=False,
-            )
-            plot_halpha_uv_ratio_mass_z(
-                ran_key,
-                0.2,
-                6.0,
-                param_collection_fit,
-                line_wave_table_ha_uv,
-                ssp_data_ha_uv,
-                feniks.filter_info.tcurves,
-                run_label,
-                fit_diagnostics_save_drn,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                num_halos=num_halos,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_app_mag_funcs"]:
-            print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
-            plot_app_mag_funcs_sdss_feniks_minerva(
-                ran_key,
-                param_collection_fit,
-                sdss,
-                feniks,
-                minerva,
-                run_label,
-                fit_diagnostics_save_drn,
-                plt_show=False,
-            )
-
-            plot_app_mag_pulls_sdss_feniks_minerva(
-                ran_key,
-                param_collection_fit,
-                sdss,
-                feniks,
-                minerva,
-                run_label,
-                fit_diagnostics_save_drn,
-                plt_show=False,
-            )
-
-        if cfg["plots"]["plot_color_contours"]:
-            print("Generating SDSS/FENIKS/MINERVA ccd plot...")
-            sdss_ccd_fields = [
-                ((0.02, 0.2), "ccd_Gr_ri"),
-            ]
-            feniks_ccd_fields = [
-                ((0.2, 0.35), "ccd_Gr_ri"),
-                ((0.35, 0.7), "ccd_Gr_ri"),
-                ((0.7, 1.0), "ccd_Rz_zJ"),
-                ((1.0, 1.5), "ccd_Rz_zJ"),
-                ((1.5, 2.0), "ccd_ZJ_JH"),
-            ]
-            minerva_ccd_fields = [
-                ((2.0, 3.0), "ccd_F115wF200w_F200wF356w"),
-                ((3.0, 4.0), "ccd_F150wF277w_F277wF444w"),
-                ((4.0, 5.0), "ccd_F200wF277w_F277wF444w"),
-                ((5.0, 6.5), "ccd_F277wF356w_F356wF444w"),
-            ]
-
-            plot_cc_or_cm_grid(
-                ran_key,
-                param_collection_fit,
-                feniks.spaces,
-                feniks_ccd_fields,
-                feniks.filter_info.mag_thresh,
-                sdss.spaces,
-                sdss_ccd_fields,
-                sdss.filter_info.mag_thresh,
-                minerva.spaces,
-                minerva_ccd_fields,
-                minerva.filter_info.mag_thresh,
-                run_label,
-                fit_diagnostics_save_drn,
-                tag="ccd",
-                plt_show=False,
-            )
-
-            print("Generating SDSS/FENIKS/MINERVA cmd plot...")
-            sdss_cmd_fields = [
-                ((0.02, 0.2), "cmd_R_gr"),
-            ]
-            feniks_cmd_fields = [
-                ((0.2, 0.35), "cmd_K_gr"),
-                ((0.35, 0.7), "cmd_K_gr"),
-                ((0.7, 1.0), "cmd_K_rz"),
-                ((1.0, 1.5), "cmd_K_rz"),
-                ((1.5, 2.0), "cmd_K_JH"),
-            ]
-            minerva_cmd_fields = [
-                ((2.0, 3.0), "cmd_F356w_F115wF356w"),
-                ((3.0, 4.0), "cmd_F356w_F150wF356w"),
-                ((4.0, 5.0), "cmd_F444w_F150wF444w"),
-                ((5.0, 6.5), "cmd_F444w_F115wF444w"),
-            ]
-
-            plot_cc_or_cm_grid(
-                ran_key,
-                param_collection_fit,
-                feniks.spaces,
-                feniks_cmd_fields,
-                feniks.filter_info.mag_thresh,
-                sdss.spaces,
-                sdss_cmd_fields,
-                sdss.filter_info.mag_thresh,
-                minerva.spaces,
-                minerva_cmd_fields,
-                minerva.filter_info.mag_thresh,
-                run_label,
-                fit_diagnostics_save_drn,
-                tag="cmd",
-                plt_show=False,
-            )
-
         """
-        Plot HiZELS
+        Plot all fields
         """
-        if cfg["plot_hizels"]:
-            hizels_drn = Path(hizels_drn)
-            hizels_label = "hizels_" + run_label
-            hizels = load_hizels.get_hizels_data(
-                hizels_drn,
-                ran_key,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                halpha_wave_aa,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-            )
+        if cfg["plot_all"]:
+            if cfg["plots"]["plot_satquench_model"]:
+                plot_satquench_model(
+                    param_collection_fit.diffstarpop_params,
+                    "fit",
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
 
-            print("Generating h-alpha LF plot...")
-            plot_halpha(
-                ran_key,
-                hizels_drn,
-                param_collection_fit,
-                ssp_data_ha,
-                feniks.filter_info.tcurves,
-                halpha_wave_aa,
-                hizels_label,
-                fit_diagnostics_save_drn,
-                num_halos=num_halos,
-                lgmp_min=lgmp_min,
-                lgmp_max=lgmp_max,
-                logHa_flux_limit_fit=logHa_flux_limit,
-                logLHa_halo_limit=logLHa_halo_limit,
-                plt_show=False,
-            )
-            # plot_halpha_ltd(
-            #     ran_key,
-            #     hizels_drn,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     logHa_flux_limit_fit=logHa_flux_limit,
-            #     logLHa_halo_limit=logLHa_halo_limit,
-            #     plt_show=False,
-            # )
+            # Plot feniks Avpop
+            if cfg["plots"]["plot_avpop"]:
+                print("Generating Avpop plot...")
+                _ = make_avpop_mono_comparison_plots(
+                    param_collection_fit.spspop_params.dustpop_params.avpop_params,
+                    fname=fit_diagnostics_save_drn + "/avpop_mono.png",
+                )
 
-            # print("Generating h-alpha LF ms/q/burst plot...")
-            # plot_halpha_ms_q_burst(
-            #     ran_key,
-            #     hizels,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
+            if cfg["plots"]["plot_burstpop"]:
+                print("Generating fburstpop plot...")
+                _ = make_fburstpop_comparison_plot(
+                    param_collection_fit.spspop_params.burstpop_params.fburstpop_params,
+                    fname=fit_diagnostics_save_drn + "/burstpop.png",
+                    label1="fit",
+                )
 
-            # print("Generating h-alpha LF ssfr plot...")
-            # plot_halpha_ssfr(
-            #     ran_key,
-            #     hizels,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # print("Generating h-alpha LF sfr plot...")
-            # plot_halpha_sfr_single_z(
-            #     ran_key,
-            #     hizels,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # plot_halpha_sfr(
-            #     ran_key,
-            #     hizels,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            # print("Generating h-alpha LF in-situ/ex-situ plot...")
-            # plot_halpha_insitu_exsitu(
-            #     ran_key,
-            #     hizels,
-            #     param_collection_fit,
-            #     ssp_data_ha,
-            #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
-            #     hizels_label,
-            #     fit_diagnostics_save_drn,
-            #     num_halos=num_halos,
-            #     lgmp_min=lgmp_min,
-            #     lgmp_max=lgmp_max,
-            #     plt_show=False,
-            # )
-
-            if cfg["plots"]["plot_halpha_mstar"]:
-                print("Generating H-alpha Mstar plot...")
-                zbins_ha_mstar = [(0.3, 0.5), (0.7, 0.9), (1.3, 1.7), (2.0, 2.5)]
-
-                plot_halpha_mstar(
+            if cfg["plots"]["plot_ha_mhalo"]:
+                print("Generating H-alpha Mhalo plots...")
+                plot_ha_mhalo_mc(
                     ran_key,
                     param_collection_fit,
-                    zbins_ha_mstar,
-                    ssp_data_ha,
                     sdss.filter_info.tcurves,
+                    ssp_data_ha_uv,
+                    line_wave_table_ha_uv,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_sub_min=lgmp_min,
+                    lgmp_max=14.0,
+                    area_scale_factor=1,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_uv"]:
+                print("Generating UV plots...")
+
+                # plot_uvlf(
+                #     ran_key,
+                #     param_collection_fit,
+                #     line_wave_table_uv,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     cfg["bouwens21_drn"],
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     num_halos=num_halos * 2,
+                #     plt_show=False,
+                # )
+
+                # plot_uv_mstar(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_uv_mstar,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     line_wave_table_uv,
+                #     num_halos * int(len(zbins_uv_mstar) / 2),
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # plot_uv_mstar_density(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_uv_mstar,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     line_wave_table_uv,
+                #     num_halos * int(len(zbins_uv_mstar) / 2),
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # plot_uv_mhalo_density(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_uv_mstar,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     line_wave_table_uv,
+                #     num_halos,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                plot_uv_mhalo_mc(
+                    ran_key,
+                    param_collection_fit,
+                    sdss.filter_info.tcurves,
+                    ssp_data_ha_uv,
+                    line_wave_table_ha_uv,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_sub_min=lgmp_min,
+                    lgmp_max=14.0,
+                    area_scale_factor=1,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_uv_scatter"]:
+                print("Generating MUV|Mh scatter plots...")
+                zbins_uv = [
+                    (0.3, 0.5),
+                    (0.7, 0.9),
+                    (1.3, 1.7),
+                    (2.0, 2.5),
+                    (2.5, 3.5),
+                    (3.5, 4.5),
+                    (4.5, 5.5),
+                    (5.5, 6.5),
+                ]
+
+                # plot_uv_scatter_mhalo(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_uv,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     line_wave_table_uv,
+                #     num_halos,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=9.75,
+                #     lgmp_max=12.5,
+                #     plt_show=False,
+                # )
+
+                plot_uv_pdf_burst_baselines(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_uv,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    line_wave_table_uv,
+                    num_halos,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=9.75,
+                    lgmp_max=12.5,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_ha_uv_lf"]:
+                print("Generating Ha and UV LFs...")
+                plot_ha_uv_lf(
+                    ran_key,
+                    minerva_halpha_drn,
+                    cfg["bouwens21_drn"],
+                    param_collection_fit,
+                    ssp_data_ha,
                     halpha_wave_aa,
-                    num_halos * int(len(zbins_ha_mstar) / 2),
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_exsitu_frac_z0"]:
+                print("Generating ex_situ_frac_z0 plot...")
+                plot_ex_situ_frac_z0(
+                    ran_key,
+                    param_collection_fit,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    frac_ex_situ_lit_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_smhm"]:
+                print("Generating SMHM plots...")
+                zbins_smhm = np.array(
+                    [
+                        [0.02, 0.2],
+                        [0.2, 0.5],
+                        [0.5, 1.0],
+                        [1.0, 2.0],
+                        [2.0, 3.0],
+                        [3.0, 4.0],
+                        [4.0, 5.0],
+                        [5.0, 6.5],
+                    ]
+                )
+                plot_smhm(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_smhm,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
                     run_label,
                     fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
                     plt_show=False,
                 )
+
+                # plot_smhm_cen_sat(
+                #     ran_key,
+                #     param_collection_fit,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     um_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # plot_smhm_ratio_cen_sat(
+                #     ran_key,
+                #     param_collection_fit,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     um_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # plot_smhm_hexbin(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+            if cfg["plots"]["plot_fq"]:
+                print("Generating fq plots...")
+                plot_fq(
+                    ran_key,
+                    param_collection_fit,
+                    zbins,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fq_drn,
+                    um_fq_drn,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_q_func"]:
+                print("Generating q_func plot...")
+                plot_q_func(
+                    ran_key,
+                    param_collection_fit,
+                    2.0,
+                    6.0,
+                    0.2,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    q_funcs_drn,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_sfms"]:
+                print("Generating SFMS plots...")
+
+                # plot_sfms(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     "diffsky",
+                #     fit_diagnostics_save_drn,
+                #     plt_show=False,
+                # )
+
+                plot_sfms_hexbin(
+                    ran_key,
+                    param_collection_fit,
+                    zbins,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_fburst_mh_z"]:
+                print("Generating lgfburst plot...")
+                plot_lgfburst_smooth(
+                    ran_key,
+                    param_collection_fit,
+                    0.02,
+                    6.0,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_fburst_ha_uv"]:
+                print("Generating lgfburst ha uv plot...")
+                plot_lgfburst_ha_uv(
+                    ran_key,
+                    param_collection_fit,
+                    0.02,
+                    6.0,
+                    ssp_data_ha_uv,
+                    feniks.filter_info.tcurves,
+                    line_wave_table_ha_uv,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+                plot_lgfburst_ha(
+                    ran_key,
+                    param_collection_fit,
+                    0.02,
+                    6.0,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    line_wave_table_ha,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_burst_ratio"]:
+                print("Generating burst ratio plot...")
+                zbins_b_ratio = [
+                    (0.3, 1.0),
+                    (1.0, 2.0),
+                    (2.0, 3.0),
+                    (3.0, 4.0),
+                    (4.0, 5.0),
+                    (5.0, 6.0),
+                ]
+                plot_burst_ratio(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_b_ratio,
+                    ssp_data_ha,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_halpha_uv_ratio"]:
+                print("Generating H-alpha-to-UV ratio plot...")
+
+                plot_halpha_uv_ratio(
+                    ran_key,
+                    0.2,
+                    6.0,
+                    param_collection_fit,
+                    line_wave_table_ha_uv,
+                    ssp_data_ha_uv,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    num_halos=num_halos,
+                    plt_show=False,
+                )
+                plot_halpha_uv_ratio_mass_z(
+                    ran_key,
+                    0.2,
+                    6.0,
+                    param_collection_fit,
+                    line_wave_table_ha_uv,
+                    ssp_data_ha_uv,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    num_halos=num_halos,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_app_mag_funcs"]:
+                print("Generating SDSS/FENIKS/MINERVA app mag funcs plot...")
+                plot_app_mag_funcs_sdss_feniks_minerva(
+                    ran_key,
+                    param_collection_fit,
+                    sdss,
+                    feniks,
+                    minerva,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_app_mag_pulls"]:
+                print("Generating SDSS/FENIKS/MINERVA app mag pulls plot...")
+                plot_app_mag_pulls_sdss_feniks_minerva(
+                    ran_key,
+                    param_collection_fit,
+                    sdss,
+                    feniks,
+                    minerva,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_color_contours"]:
+                print("Generating SDSS/FENIKS/MINERVA ccd plot...")
+                sdss_ccd_fields = [
+                    ((0.02, 0.2), "ccd_Gr_ri"),
+                ]
+                feniks_ccd_fields = [
+                    ((0.2, 0.35), "ccd_Gr_ri"),
+                    ((0.35, 0.7), "ccd_Gr_ri"),
+                    ((0.7, 1.0), "ccd_Rz_zJ"),
+                    ((1.0, 1.5), "ccd_Rz_zJ"),
+                    ((1.5, 2.0), "ccd_ZJ_JH"),
+                ]
+
+                minerva_ccd_fields = [
+                    ((1.0, 2.0), "ccd_F090wF150w_F150wF356w"),
+                    ((2.0, 3.0), "ccd_F115wF200w_F200wF356w"),
+                    ((3.0, 4.0), "ccd_F150wF277w_F277wF444w"),
+                    ((4.0, 5.0), "ccd_F200wF277w_F277wF444w"),
+                    ((5.0, 6.5), "ccd_F277wF356w_F356wF444w"),
+                ]
+
+                plot_cc_or_cm_grid(
+                    ran_key,
+                    param_collection_fit,
+                    feniks.spaces,
+                    feniks_ccd_fields,
+                    feniks.filter_info.mag_thresh,
+                    sdss.spaces,
+                    sdss_ccd_fields,
+                    sdss.filter_info.mag_thresh,
+                    minerva.spaces,
+                    minerva_ccd_fields,
+                    minerva.filter_info.mag_thresh,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    tag="ccd",
+                    plt_show=False,
+                )
+
+                print("Generating SDSS/FENIKS/MINERVA cmd plot...")
+                sdss_cmd_fields = [
+                    ((0.02, 0.2), "cmd_R_gr"),
+                ]
+                feniks_cmd_fields = [
+                    ((0.2, 0.35), "cmd_K_gr"),
+                    ((0.35, 0.7), "cmd_K_gr"),
+                    ((0.7, 1.0), "cmd_K_rz"),
+                    ((1.0, 1.5), "cmd_K_rz"),
+                    ((1.5, 2.0), "cmd_K_JH"),
+                ]
+                minerva_cmd_fields = [
+                    ((1.0, 2.0), "cmd_F356w_F150wF356w"),
+                    ((2.0, 3.0), "cmd_F356w_F115wF356w"),
+                    ((3.0, 4.0), "cmd_F356w_F150wF356w"),
+                    ((4.0, 5.0), "cmd_F444w_F150wF444w"),
+                    ((5.0, 6.5), "cmd_F444w_F115wF444w"),
+                ]
+
+                plot_cc_or_cm_grid(
+                    ran_key,
+                    param_collection_fit,
+                    feniks.spaces,
+                    feniks_cmd_fields,
+                    feniks.filter_info.mag_thresh,
+                    sdss.spaces,
+                    sdss_cmd_fields,
+                    sdss.filter_info.mag_thresh,
+                    minerva.spaces,
+                    minerva_cmd_fields,
+                    minerva.filter_info.mag_thresh,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    tag="cmd",
+                    plt_show=False,
+                )
+
+            """
+            Plot HiZELS
+            """
+            if cfg["plot_hizels"]:
+                hizels_drn = Path(hizels_drn)
+                hizels_label = "hizels_" + run_label
+                hizels = load_hizels.get_hizels_data(
+                    hizels_drn,
+                    ran_key,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    halpha_wave_aa,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                )
+
+                print("Generating h-alpha LF plot...")
+                plot_halpha(
+                    ran_key,
+                    hizels_drn,
+                    param_collection_fit,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    halpha_wave_aa,
+                    hizels_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    logHa_flux_limit_fit=logHa_flux_limit,
+                    logLHa_halo_limit=logLHa_halo_limit,
+                    plt_show=False,
+                )
+                # plot_halpha_ltd(
+                #     ran_key,
+                #     hizels_drn,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     logHa_flux_limit_fit=logHa_flux_limit,
+                #     logLHa_halo_limit=logLHa_halo_limit,
+                #     plt_show=False,
+                # )
+
+                # print("Generating h-alpha LF ms/q/burst plot...")
+                # plot_halpha_ms_q_burst(
+                #     ran_key,
+                #     hizels,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # print("Generating h-alpha LF ssfr plot...")
+                # plot_halpha_ssfr(
+                #     ran_key,
+                #     hizels,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # print("Generating h-alpha LF sfr plot...")
+                # plot_halpha_sfr_single_z(
+                #     ran_key,
+                #     hizels,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # plot_halpha_sfr(
+                #     ran_key,
+                #     hizels,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                # print("Generating h-alpha LF in-situ/ex-situ plot...")
+                # plot_halpha_insitu_exsitu(
+                #     ran_key,
+                #     hizels,
+                #     param_collection_fit,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     halpha_wave_aa,
+                #     hizels_label,
+                #     fit_diagnostics_save_drn,
+                #     num_halos=num_halos,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
+
+                if cfg["plots"]["plot_halpha_mstar"]:
+                    print("Generating H-alpha Mstar plot...")
+                    zbins_ha_mstar = [(0.3, 0.5), (0.7, 0.9), (1.3, 1.7), (2.0, 2.5)]
+
+                    plot_halpha_mstar(
+                        ran_key,
+                        param_collection_fit,
+                        zbins_ha_mstar,
+                        ssp_data_ha,
+                        sdss.filter_info.tcurves,
+                        halpha_wave_aa,
+                        num_halos * int(len(zbins_ha_mstar) / 2),
+                        run_label,
+                        fit_diagnostics_save_drn,
+                        lgmp_min=lgmp_min,
+                        lgmp_max=lgmp_max,
+                        plt_show=False,
+                    )
 
         """
         Plot FENIKS
@@ -1108,7 +1092,6 @@ if __name__ == "__main__":
                     "FENIKS",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=5,
                     tag="_emitters",
                 )
                 plot_cc_cm_grid_survey(
@@ -1121,7 +1104,6 @@ if __name__ == "__main__":
                     "FENIKS",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=5,
                     tag="_emitters",
                 )
 
@@ -1655,7 +1637,7 @@ if __name__ == "__main__":
             if cfg["plots"]["plot_color_contours"]:
                 print("Generating MINERVA color contour plots...")
                 fields = [
-                    # ((1.0, 2.0), ("ccd_F090wF150w_F150wF356w", "cmd_F356w_F150wF356w")),
+                    ((1.0, 2.0), ("ccd_F090wF150w_F150wF356w", "cmd_F356w_F150wF356w")),
                     ((2.0, 3.0), ("ccd_F115wF200w_F200wF356w", "cmd_F356w_F115wF356w")),
                     ((3.0, 4.0), ("ccd_F150wF277w_F277wF444w", "cmd_F356w_F150wF356w")),
                     ((4.0, 5.0), ("ccd_F200wF277w_F277wF444w", "cmd_F444w_F150wF444w")),
@@ -1685,9 +1667,9 @@ if __name__ == "__main__":
                 )
 
                 emitter_spaces = [
-                    # ((1.03, 1.25), ["cmd_F140m_F150wF140m"]),
-                    # ((1.36, 1.59), ["cmd_F162m_F150wF162m"]),
-                    # ((1.67, 1.95), ["cmd_F182m_F200wF182m"]),
+                    ((1.03, 1.25), ["cmd_F140m_F150wF140m"]),
+                    ((1.36, 1.59), ["cmd_F162m_F150wF162m"]),
+                    ((1.67, 1.95), ["cmd_F182m_F200wF182m"]),
                     ((2.04, 2.35), ["cmd_F210m_F200wF210m"]),
                     ((2.68, 2.95), ["cmd_F250m_F277wF250m"]),
                     ((4.22, 4.81), ["cmd_F360m_F356wF360m"]),
@@ -1704,7 +1686,6 @@ if __name__ == "__main__":
                     "MINERVA",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=5,
                     tag="_emitters",
                 )
                 plot_cc_cm_grid_survey(
@@ -1717,7 +1698,6 @@ if __name__ == "__main__":
                     "MINERVA",
                     fit_diagnostics_save_drn,
                     plt_show=False,
-                    ncols=5,
                     tag="_emitters",
                 )
             if cfg["plots"]["plot_condccd"]:

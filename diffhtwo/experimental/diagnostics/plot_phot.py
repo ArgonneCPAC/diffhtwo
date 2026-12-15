@@ -204,9 +204,8 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
             ran_key, param_collection, p["z_data"], p["mag_thresh"]
         )
 
-        z_fmt = ".2f" if p["survey"] == "SDSS" else ".1f"
         a.set_title(
-            f"{float(model.z_min):{z_fmt}} < z < {float(model.z_max):.1f}\n{p['survey']}",
+            f"{float(model.z_min):.2f} < z < {float(model.z_max):.2f}\n{p['survey']}",
             fontsize=fontsize,
         )
 
@@ -389,9 +388,8 @@ def plot_app_mag_pulls_sdss_feniks_minerva(
         handles = {}
         for a, (survey, z_data, fields, mag_thresh) in zip(ax[i], row):
             model = add_N_model_to_spaces(ran_key, param_collection, z_data, mag_thresh)
-            z_fmt = ".2f" if survey == "SDSS" else ".1f"
             a.set_title(
-                f"{survey}\n{float(model.z_min):{z_fmt}} < z < {float(model.z_max):.1f}",
+                f"{survey}\n{float(model.z_min):.2f} < z < {float(model.z_max):.2f}",
                 fontsize=9,
             )
             a.axhspan(-1, 1, color="0.9", zorder=0)

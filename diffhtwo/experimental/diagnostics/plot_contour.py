@@ -107,7 +107,7 @@ def plot_cc_or_cm_grid(
     ncols=5,
     tag="cc",
     plt_show=True,
-    figsize=(7.1, 3.4),
+    figsize=(7.1, 3.1),
 ):
     labelsize = 9
     fontsize = 10
@@ -125,6 +125,7 @@ def plot_cc_or_cm_grid(
         minerva_fields,
         minerva_mag_thresh,
     )
+    ncols = max(ncols, max(c for _, c, *_ in panels) + 1)
 
     fig, ax = plt.subplots(
         2, ncols, figsize=figsize, constrained_layout=True, squeeze=False
@@ -208,7 +209,7 @@ def plot_cc_or_cm_grid_raw(
     ncols=5,
     tag="cc",
     plt_show=True,
-    figsize=(7.1, 3.4),
+    figsize=(7.1, 3.1),
 ):
     labelsize = 9
     fontsize = 10
@@ -226,6 +227,7 @@ def plot_cc_or_cm_grid_raw(
         minerva_fields,
         minerva_mag_thresh,
     )
+    ncols = max(ncols, max(c for _, c, *_ in panels) + 1)
 
     n_data = [p[4].N_data / p[4].vol_mpc3_data for p in panels]
     n_model = [p[4].N_model / p[4].vol_mpc3_model for p in panels]
@@ -280,6 +282,27 @@ def plot_cc_or_cm_grid_raw(
         if plt_show:
             plt.show()
         plt.close()
+
+
+def _survey_layout(fields, max_cols=5):
+    """Grid shape and per-panel (row, col, show_title) for survey grids.
+
+    One field per z entry: wrap panels into rows of at most ``max_cols``.
+    Several fields per z entry: one column per z, one row per field.
+    """
+    n_per_z = max(len(f) for _, f in fields)
+    if n_per_z == 1:
+        n = len(fields)
+        nrows = 1 if n <= max_cols else 2
+        ncols = -(-n // nrows)
+        pos = [[(*divmod(i, ncols), True)] for i in range(n)]
+    else:
+        nrows, ncols = n_per_z, len(fields)
+        pos = [
+            [(row, i, row == 0) for row in range(len(f))]
+            for i, (_, f) in enumerate(fields)
+        ]
+    return nrows, ncols, pos
 
 
 def _find_parent(spaces, field, z):
@@ -878,19 +901,14 @@ def plot_cc_cm_grid_survey(
     plt_show=True,
     figwidth=7.1,
     tag="",
-    ncols=None,
 ):
     labelsize = 9
     fontsize = 10
-
-    if ncols:
-        nrows, n_cols = -(-len(fields) // ncols), ncols
-    else:
-        nrows, n_cols = max(len(f) for _, f in fields), len(fields)
+    nrows, ncols, pos = _survey_layout(fields)
 
     fig, ax = plt.subplots(
         nrows,
-        n_cols,
+        ncols,
         figsize=(figwidth, nrows * 1.8),
         constrained_layout=True,
         squeeze=False,
@@ -911,10 +929,10 @@ def plot_cc_cm_grid_survey(
                     ran_key, param_collection, parent, mag_thresh
                 )
             space = getattr(models[key], field)
-            r, c = divmod(i, ncols) if ncols else (row, i)
+            r, c, show_title = pos[i][row]
             a = ax[r][c]
             a.axis("on")
-            if ncols or row == 0:
+            if show_title:
                 a.set_title(f"{z[0]} < z < {z[1]}", fontsize=fontsize, y=0.99)
             xlabel, ylabel = parse_color_labels(type(space).__name__)
             qm = plot_density(
@@ -990,15 +1008,11 @@ def plot_cc_cm_grid_raw_survey(
     plt_show=True,
     figwidth=7.1,
     tag="",
-    ncols=None,
 ):
     labelsize = 9
     fontsize = 10
 
-    if ncols:
-        nrows, n_cols = -(-len(fields) // ncols), ncols
-    else:
-        nrows, n_cols = max(len(f) for _, f in fields), len(fields)
+    nrows, ncols, pos = _survey_layout(fields)
 
     models = {}
     panels, n_data, n_model = [], [], []
@@ -1011,8 +1025,8 @@ def plot_cc_cm_grid_raw_survey(
                     ran_key, param_collection, parent, mag_thresh
                 )
             space = getattr(models[key], field)
-            r, c = divmod(i, ncols) if ncols else (row, i)
-            title = f"{z[0]} < z < {z[1]}" if (ncols or row == 0) else None
+            r, c, show_title = pos[i][row]
+            title = f"{z[0]} < z < {z[1]}" if show_title else None
             panels.append((r, c, space, title))
             n_data.append(space.N_data / space.vol_mpc3_data)
             n_model.append(space.N_model / space.vol_mpc3_model)
@@ -1027,7 +1041,7 @@ def plot_cc_cm_grid_raw_survey(
     for label, suffix, densities in figures:
         fig, ax = plt.subplots(
             nrows,
-            n_cols,
+            ncols,
             figsize=(figwidth, nrows * 1.8),
             constrained_layout=True,
             squeeze=False,
