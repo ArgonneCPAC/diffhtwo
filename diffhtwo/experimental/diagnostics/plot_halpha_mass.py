@@ -153,8 +153,8 @@ def plot_ha_mhalo_mc(
     line_wave_table_ha_uv,
     run_label,
     savedir,
-    short_tau_myr=10,
-    long_tau_myr=100,
+    short_tau_myr=100,
+    long_tau_myr=300,
     lgmp_min=10.5,
     lgmp_sub_min=10.5,
     lgmp_max=15.0,
@@ -165,7 +165,6 @@ def plot_ha_mhalo_mc(
     plt_show=True,
     nrows=2,
     ncols=4,
-    n_sfh_table=10000,
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
     xlim = (lgmp_min, lgmp_max)
@@ -255,9 +254,7 @@ def plot_ha_mhalo_mc(
             tcurves,
             z_phot_table,
         )
-        lc_data = mc_lc_data_phot(
-            *args, lgmp_max=lgmp_max, cosmo_params=cosmo_params, n_sfh_table=n_sfh_table
-        )
+        lc_data = mc_lc_data_phot(*args, lgmp_max=lgmp_max, cosmo_params=cosmo_params)
         # print(f"{np.diff(lc_data.t_table)[0] * 1e3} Myr")
 
         ran_key, sed_key = jran.split(ran_key, 2)
@@ -391,9 +388,7 @@ def plot_ha_mhalo_mc(
     )
     fig_ssfr.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_ssfr.supylabel("log$_{10}$ (L$_{Hα}$ [erg/s])", fontsize=fontsize)
-    fig_ssfr.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_ssfr_SFH{n_sfh_table}.png", dpi=600
-    )
+    fig_ssfr.savefig(f"{savedir}/{run_label}_ha_mhalo_density_mc_ssfr.png", dpi=600)
 
     fig_burst_ratio.colorbar(
         sc_burst_ratio,
@@ -404,7 +399,7 @@ def plot_ha_mhalo_mc(
     fig_burst_ratio.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_burst_ratio.supylabel("log$_{10}$ (L$_{Hα}$ [erg/s])", fontsize=fontsize)
     fig_burst_ratio.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_burst_ratio_{short_tau_myr}-{long_tau_myr}_SFH{n_sfh_table}.png",
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_burst_ratio_{short_tau_myr}-{long_tau_myr}.png",
         dpi=600,
     )
 
@@ -416,9 +411,7 @@ def plot_ha_mhalo_mc(
     )
     fig_ha_uv.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_ha_uv.supylabel("log$_{10}$ (L$_{Hα}$ [erg/s])", fontsize=fontsize)
-    fig_ha_uv.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_ha_uv_SFH{n_sfh_table}.png", dpi=600
-    )
+    fig_ha_uv.savefig(f"{savedir}/{run_label}_ha_mhalo_density_mc_ha_uv.png", dpi=600)
 
     fig_dust.colorbar(
         sc_dust,
@@ -428,9 +421,7 @@ def plot_ha_mhalo_mc(
     )
     fig_dust.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_dust.supylabel("log$_{10}$ (L$_{Hα}$ [erg/s])", fontsize=fontsize)
-    fig_dust.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_dust_SFH{n_sfh_table}.png", dpi=600
-    )
+    fig_dust.savefig(f"{savedir}/{run_label}_ha_mhalo_density_mc_dust.png", dpi=600)
 
     handles = [
         Line2D([], [], ls="", marker="o", ms=4, color=c, label=lbl)
@@ -450,7 +441,7 @@ def plot_ha_mhalo_mc(
     fig_q_ms_bursty.supxlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
     fig_q_ms_bursty.supylabel("log$_{10}$ (L$_{Hα}$ [erg/s])", fontsize=fontsize)
     fig_q_ms_bursty.savefig(
-        f"{savedir}/{run_label}_ha_mhalo_density_mc_q_ms_bursty_SFH{n_sfh_table}.png",
+        f"{savedir}/{run_label}_ha_mhalo_density_mc_q_ms_bursty.png",
         dpi=600,
     )
 

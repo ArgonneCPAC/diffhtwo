@@ -4,18 +4,14 @@ from jax import jit as jjit
 
 
 @jjit
-def compute_mag_weight(obs_mags_weighted, mag_thresh):
+def compute_mag_weight(obs_mags, mag_thresh):
     mag_thresh = jnp.array(mag_thresh)
 
-    n_gals, n_bands = obs_mags_weighted.shape
+    n_gals, n_bands = obs_mags.shape
     mag_weight = []
     for band in range(n_bands):
-        mag_bright_weight = bright_end_weight(
-            obs_mags_weighted[:, band], mag_thresh[band][0]
-        )
-        mag_faint_weight = faint_end_weight(
-            obs_mags_weighted[:, band], mag_thresh[band][1]
-        )
+        mag_bright_weight = bright_end_weight(obs_mags[:, band], mag_thresh[band][0])
+        mag_faint_weight = faint_end_weight(obs_mags[:, band], mag_thresh[band][1])
         mag_weight_band = mag_bright_weight * mag_faint_weight
         mag_weight.append(mag_weight_band)
 

@@ -25,6 +25,7 @@ ColorColor = namedtuple(
         "zlo",
         "zhi",
         "vol_mpc3_model",
+        "bands_idx_unique",
     ],
 )
 
@@ -43,6 +44,7 @@ MagColor = namedtuple(
         "zlo",
         "zhi",
         "vol_mpc3_model",
+        "bands_idx_unique",
     ],
 )
 
@@ -60,6 +62,7 @@ AppMagFunc = namedtuple(
         "zlo",
         "zhi",
         "vol_mpc3_model",
+        "bands_idx_unique",
     ],
 )
 
@@ -80,6 +83,7 @@ CondColor = namedtuple(
         "zlo",
         "zhi",
         "vol_mpc3_model",
+        "bands_idx_unique",
     ],
 )
 
@@ -100,6 +104,7 @@ CondColorColor = namedtuple(
         "zlo",
         "zhi",
         "vol_mpc3_model",
+        "bands_idx_unique",
     ],
 )
 
@@ -167,7 +172,7 @@ def get_N_1d(dim1, dim1_bin_edges=None, dmag=0.2, sig_scale=0.5):
     )
 
 
-def get_N_2d(dim1, dim2, dmag=0.1, sig_scale=0.5, gauss_sig=3.0):
+def get_N_2d(dim1, dim2, dmag=0.1, sig_scale=0.5, gauss_sig=3.0, reject=None):
     H, xe, ye = np.histogram2d(
         dim1,
         dim2,
@@ -179,6 +184,8 @@ def get_N_2d(dim1, dim2, dmag=0.1, sig_scale=0.5, gauss_sig=3.0):
 
     h = np.sort(H.ravel())[::-1]
     k = np.searchsorted(np.cumsum(h) / h.sum(), 1 - np.exp(-(gauss_sig**2) / 2))
+    if reject is not None:  # drop bins the line-emitter cut runs through
+        H[np.histogram2d(*reject, [xe, ye])[0] > 0] = 0
     i, j = np.where(H >= h[k])
 
     N_2d = H[i, j]
@@ -235,6 +242,8 @@ def get_mag_spaces_at_z(
 
         N_1d, sig, bin_lo, bin_hi = get_N_1d(mag_selected[:, mag_idx], dmag=d_mag_1d)
 
+        bands_idx_unique = np.unique([parent_idx, mag_idx])
+
         mag_z_tuples.append(
             space(
                 parent_idx,
@@ -248,6 +257,7 @@ def get_mag_spaces_at_z(
                 zlo,
                 zhi,
                 vol_mpc3_model,
+                bands_idx_unique,
             )
         )
     return mag_z_tuples
@@ -301,6 +311,8 @@ def get_condc_spaces_at_z(
         color = mag_selected[:, col_idx[0]] - mag_selected[:, col_idx[1]]
         cond_mag = mag_selected[:, cond_idx]
 
+        bands_idx_unique = np.setdiff1d([parent_idx, *col_idx], [cond_idx])
+
         edges = np.arange(cond_mag.min(), cond_mag.max(), d_mag_cond)
         edges = np.append(edges, cond_mag.max())
         space_tuples = []
@@ -325,6 +337,7 @@ def get_condc_spaces_at_z(
                     zlo,
                     zhi,
                     vol_mpc3_model,
+                    bands_idx_unique,
                 )
             )
         condc_z_tuples.append(space_tuples)
@@ -383,6 +396,8 @@ def get_condccd_spaces_at_z(
         color2 = mag_selected[:, c] - mag_selected[:, d]
         cond_mag = mag_selected[:, cond_idx]
 
+        bands_idx_unique = np.setdiff1d([parent_idx, *col_idx], [cond_idx])
+
         edges = np.arange(cond_mag.min(), cond_mag.max(), d_mag_cond)
         edges = np.append(edges, cond_mag.max())
         space_tuples = []
@@ -410,6 +425,7 @@ def get_condccd_spaces_at_z(
                     zlo,
                     zhi,
                     vol_mpc3_model,
+                    bands_idx_unique,
                 )
             )
         condccd_z_tuples.append(space_tuples)
@@ -461,6 +477,8 @@ def get_ccd_spaces_at_z(
             color1, color2, dmag=d_mag_2d, gauss_sig=gauss_sig_2d
         )
 
+        bands_idx_unique = np.unique([parent_idx, *col_idx])
+
         ccd_z_tuples.append(
             space(
                 parent_idx,
@@ -474,6 +492,7 @@ def get_ccd_spaces_at_z(
                 zlo,
                 zhi,
                 vol_mpc3_model,
+                bands_idx_unique,
             )
         )
     return ccd_z_tuples
@@ -502,6 +521,7 @@ def get_cmd_spaces_at_z(
     for space_name, space in cmd_namedtuples.items():
         mag_idx, b, c = get_filt_indx(space_name, filters_namedtuple)
         col_idx = [b, c]
+        bands_idx_unique = np.unique([parent_idx, mag_idx, *col_idx])
 
         zlo, zhi = cmd_z[space_name]
         z_sel = (redshift > zlo) & (redshift <= zhi)
@@ -523,8 +543,8 @@ def get_cmd_spaces_at_z(
             & mag_sels[:, col_idx[1]]
             & z_sel
         )
+        sel_pre = sel.copy()
         if re.search(r"(?:^|_)(?:F\d{3}m|NB\d{4})_", space_name):
-            print(f"Line-emitter space detected: {space_name}")
             emitter_sel = pick_line_emitters(
                 mags[:, col_idx[0]],
                 mags[:, mag_idx],
@@ -539,8 +559,13 @@ def get_cmd_spaces_at_z(
         mag = mag_selected[:, mag_idx]
         color = mag_selected[:, col_idx[0]] - mag_selected[:, col_idx[1]]
 
+        rej = mags[sel_pre & ~sel]
         N_2d, sig, bin_lo, bin_hi = get_N_2d(
-            mag, color, dmag=d_mag_2d, gauss_sig=gauss_sig_2d
+            mag,
+            color,
+            dmag=d_mag_2d,
+            gauss_sig=gauss_sig_2d,
+            reject=(rej[:, mag_idx], rej[:, col_idx[0]] - rej[:, col_idx[1]]),
         )
 
         cmd_z_tuples.append(
@@ -557,6 +582,7 @@ def get_cmd_spaces_at_z(
                 zlo,
                 zhi,
                 vol_mpc3_model,
+                bands_idx_unique,
             )
         )
     return cmd_z_tuples

@@ -1,5 +1,3 @@
-from diffstar.defaults import FB
-from dsps.cosmology import DEFAULT_COSMOLOGY
 from jax import jit as jjit
 
 from .cat_weight import compute_mag_weight
@@ -12,9 +10,6 @@ def mag_kern(
     param_collection,
     lc_data,
     mag_thresh,
-    cosmo_params=DEFAULT_COSMOLOGY,
-    fb=FB,
-    mc_merge=0,
 ):
     phot_data, phot_randoms, merging_randoms = mc_phot_kern_merging_wrapper(
         ran_key,

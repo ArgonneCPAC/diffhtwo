@@ -21,6 +21,7 @@ def plot_ex_situ_frac_z0(
     lgsm_min=8.5,
     lgsm_max=12.5,
     d_dex=0.2,
+    mc_merge=1,
     plt_show=True,
 ):
     z_min, z_max = 0.02, 0.05
@@ -41,6 +42,7 @@ def plot_ex_situ_frac_z0(
         tcurves,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
+        mc_merge=mc_merge,
     )
 
     """ex-situ frac (halo mass)"""

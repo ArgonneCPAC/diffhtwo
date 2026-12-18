@@ -78,27 +78,6 @@ def get_obs_coords(space, obs_mags):
 
 
 @jjit
-def get_mag_weight_idx(space):
-    if "cond_idx" in space._fields:
-        # condc and condccd spaces
-        return jnp.array([space.parent_cut_idx, space.cond_idx, *space.col_idx])
-
-    if "mag_idx" in space._fields:
-        mag_idx = space.mag_idx
-        if "col_idx" in space._fields:
-            # cmd space
-            mag_weight_idx = [space.parent_cut_idx, mag_idx, *space.col_idx]
-        else:
-            # md space
-            mag_weight_idx = [space.parent_cut_idx, mag_idx]
-    else:
-        # ccd space
-        mag_weight_idx = [space.parent_cut_idx, *space.col_idx]
-
-    return jnp.array(mag_weight_idx)
-
-
-@jjit
 def get_N_model(
     space,
     gal_weight,
@@ -108,14 +87,13 @@ def get_N_model(
     mag_weights_pops,
 ):
     z_sel = ((z_obs > space.zlo) & (z_obs <= space.zhi)).astype(gal_weight.dtype)
-    mag_weight_idx = get_mag_weight_idx(space)
 
     N_model = 0.0
     for obs_mags_pop, weight_pop, mag_weight_pop in zip(
         obs_mags_pops, weights_pops, mag_weights_pops
     ):
         obs_coords = get_obs_coords(space, obs_mags_pop)
-        mag_weight_space = jnp.prod(mag_weight_pop[:, mag_weight_idx], axis=1)
+        mag_weight_space = jnp.prod(mag_weight_pop[:, space.bands_idx_unique], axis=1)
 
         w = gal_weight * z_sel * weight_pop * mag_weight_space
         if "cond_idx" in space._fields:
