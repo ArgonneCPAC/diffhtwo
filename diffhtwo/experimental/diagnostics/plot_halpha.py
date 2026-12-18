@@ -6,7 +6,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 
 from ..data_loaders import load_hizels
-from ..data_loaders.load_hizels import LOGHA_FLUX_LIMIT_NONE
+from ..data_loaders.load_hizels import LOGHA_FLUX_LIMIT
 from ..data_loaders.load_minerva import get_minerva_halpha
 from ..defaults import COSMO
 from ..kernels.line_kern import get_halpha_LF_q_ms_burst, get_lf_from_linelum
@@ -180,7 +180,7 @@ def plot_halpha(
     num_halos=100,
     lgmp_min=10.5,
     lgmp_max=15.0,
-    logHa_flux_limit_fit=LOGHA_FLUX_LIMIT_NONE,
+    logHa_flux_limit_fit=LOGHA_FLUX_LIMIT,
     logLHa_halo_limit=40.0,
     plt_show=True,
 ):
@@ -192,7 +192,7 @@ def plot_halpha(
         halpha_wave_aa,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
-        logflux_limit=LOGHA_FLUX_LIMIT_NONE,
+        logflux_limit=LOGHA_FLUX_LIMIT,
     )
     hizels_flux_limited = load_hizels.get_hizels_data(
         hizels_drn,
@@ -255,10 +255,8 @@ def plot_halpha(
 
         if hizels.z[0][i] in hizels_flux_limited.z[0]:
             i_fl = list(hizels_flux_limited.z[0]).index(hizels.z[0][i])
-            lgL_bin_centers_flux_limited = 0.5 * (
-                hizels_flux_limited.lg_Lbin_edges[0][i_fl][1:]
-                + hizels_flux_limited.lg_Lbin_edges[0][i_fl][:-1]
-            )
+            lo, hi = hizels_flux_limited.lg_Lbin_edges[0][i_fl]
+            lgL_bin_centers_flux_limited = 0.5 * (lo + hi)
         else:
             lgL_bin_centers_flux_limited = np.array([])
 
@@ -377,7 +375,9 @@ def plot_halpha(
     )
 
     ax.set_xlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=14)
-    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=14)
+    ax.set_ylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=14
+    )  # CHANGED: per dex
 
     fig.savefig(
         savedir + "/" + model_nickname + "_halpha_LF" + ".png",
@@ -400,7 +400,7 @@ def plot_halpha_ltd(
     num_halos=100,
     lgmp_min=10.5,
     lgmp_max=15.0,
-    logHa_flux_limit_fit=LOGHA_FLUX_LIMIT_NONE,
+    logHa_flux_limit_fit=LOGHA_FLUX_LIMIT,
     logLHa_halo_limit=40.0,
     plt_show=True,
 ):
@@ -544,7 +544,9 @@ def plot_halpha_ltd(
     )
 
     ax.set_xlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=14)
-    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=14)
+    ax.set_ylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=14
+    )  # CHANGED: per dex
 
     fig.savefig(
         savedir + "/" + model_nickname + "_halpha_LF_ltd" + ".png",
@@ -581,15 +583,11 @@ def plot_halpha_ms_q_burst(
 
     xlims = []
     for i in range(0, 4):
-        xlims.append(
-            (
-                hizels.lg_Lbin_edges[0][i].min() - 0.1,
-                hizels.lg_Lbin_edges[0][i].max() + 0.1,
-            )
-        )
+        lo, hi = hizels.lg_Lbin_edges[0][i]
+        xlims.append((lo.min() - 0.1, hi.max() + 0.1))
 
     fig, ax = plt.subplots(1, 4, figsize=(12, 3.5), constrained_layout=True)
-    fig.get_layout_engine().set(rect=(0, 0, 1, 0.9))  # leave 8% headroom at top
+    fig.get_layout_engine().set(rect=(0, 0, 1, 0.9))
 
     for i in range(0, 4):
         _res = get_halpha_LF_q_ms_burst(
@@ -690,7 +688,9 @@ def plot_halpha_ms_q_burst(
         )
 
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.supylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=fontsize)
+    fig.supylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=fontsize
+    )  # CHANGED: per dex
     handles, labels_ = ax[0].get_legend_handles_labels()
     fig.legend(handles, labels_, loc="upper center", ncol=6, bbox_to_anchor=(0.5, 1.0))
 
@@ -719,12 +719,8 @@ def plot_halpha_ssfr(
 ):
     xlims = []
     for i in range(0, 4):
-        xlims.append(
-            (
-                hizels.lg_Lbin_edges[0][i].min() - 0.1,
-                hizels.lg_Lbin_edges[0][i].max() + 0.1,
-            )
-        )
+        lo, hi = hizels.lg_Lbin_edges[0][i]
+        xlims.append((lo.min() - 0.1, hi.max() + 0.1))
 
     fig, ax = plt.subplots(1, 4, figsize=(12, 3), constrained_layout=True)
 
@@ -795,8 +791,10 @@ def plot_halpha_ssfr(
                 np.round(np.median([ssfr_bin_edges[s], ssfr_bin_edges[s + 1]]), 1)
             )
 
-            sel = (logssfr_obs > ssfr_bin_edges[s]) & (
-                logssfr_obs <= ssfr_bin_edges[s + 1]
+            sel = (
+                (logssfr_obs > ssfr_bin_edges[s])
+                & (logssfr_obs <= ssfr_bin_edges[s + 1])
+                & (phot_kern_results.p_merge < 0.5)
             )
 
             lg_halpha_LF_ssfr = get_lf_from_linelum(
@@ -840,7 +838,9 @@ def plot_halpha_ssfr(
         )
 
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.supylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=fontsize)
+    fig.supylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=fontsize
+    )  # CHANGED: per dex
 
     fig.savefig(
         savedir + "/" + model_nickname + "_halpha_LF_ssfr10" + ".png",
@@ -867,12 +867,8 @@ def plot_halpha_sfr(
 ):
     xlims = []
     for i in range(0, 4):
-        xlims.append(
-            (
-                hizels.lg_Lbin_edges[0][i].min() - 0.1,
-                hizels.lg_Lbin_edges[0][i].max() + 0.1,
-            )
-        )
+        lo, hi = hizels.lg_Lbin_edges[0][i]
+        xlims.append((lo.min() - 0.1, hi.max() + 0.1))
 
     fig, ax = plt.subplots(1, 4, figsize=(12, 3.0), constrained_layout=True)
 
@@ -942,8 +938,10 @@ def plot_halpha_sfr(
             sfr_label = "logsfr_10: " + str(
                 np.round(np.median([sfr_bin_edges[s], sfr_bin_edges[s + 1]]), 1)
             )
-            sel = (logsfr_10Myr > sfr_bin_edges[s]) & (
-                logsfr_10Myr <= sfr_bin_edges[s + 1]
+            sel = (
+                (logsfr_10Myr > sfr_bin_edges[s])
+                & (logsfr_10Myr <= sfr_bin_edges[s + 1])
+                & (phot_kern_results.p_merge < 0.5)
             )
 
             lg_halpha_LF_sfr = get_lf_from_linelum(
@@ -987,7 +985,9 @@ def plot_halpha_sfr(
         )
 
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.supylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=fontsize)
+    fig.supylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=fontsize
+    )  # CHANGED: per dex
 
     fig.savefig(
         savedir + "/" + model_nickname + "_halpha_LF_sfr10" + ".png",
@@ -1014,12 +1014,8 @@ def plot_halpha_sfr_single_z(
 ):
     xlims = []
     for i in range(0, 4):
-        xlims.append(
-            (
-                hizels.lg_Lbin_edges[0][i].min() - 0.1,
-                hizels.lg_Lbin_edges[0][i].max() + 0.1,
-            )
-        )
+        lo, hi = hizels.lg_Lbin_edges[0][i]
+        xlims.append((lo.min() - 0.1, hi.max() + 0.1))
 
     fig, ax = plt.subplots(1, figsize=(3.5, 3), constrained_layout=True)
 
@@ -1087,7 +1083,11 @@ def plot_halpha_sfr_single_z(
         sfr_label = "logsfr_obs: " + str(
             np.round(np.median([sfr_bin_edges[s], sfr_bin_edges[s + 1]]), 1)
         )
-        sel = (logsfr_10Myr > sfr_bin_edges[s]) & (logsfr_10Myr <= sfr_bin_edges[s + 1])
+        sel = (
+            (logsfr_10Myr > sfr_bin_edges[s])
+            & (logsfr_10Myr <= sfr_bin_edges[s + 1])
+            & (phot_kern_results.p_merge < 0.5)
+        )
 
         lg_halpha_LF_sfr = get_lf_from_linelum(
             spec_kern_results.linelum_gal[sel],
@@ -1130,7 +1130,9 @@ def plot_halpha_sfr_single_z(
     )
 
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.supylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=fontsize)
+    fig.supylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=fontsize
+    )  # CHANGED: per dex
 
     fig.savefig(
         savedir + "/" + model_nickname + "_halpha_LF_sfr10_single_z" + ".png",
@@ -1157,12 +1159,8 @@ def plot_halpha_insitu_exsitu(
 ):
     xlims = []
     for i in range(0, 4):
-        xlims.append(
-            (
-                hizels.lg_Lbin_edges[0][i].min() - 0.1,
-                hizels.lg_Lbin_edges[0][i].max() + 0.1,
-            )
-        )
+        lo, hi = hizels.lg_Lbin_edges[0][i]
+        xlims.append((lo.min() - 0.1, hi.max() + 0.1))
 
     fig, ax = plt.subplots(1, 4, figsize=(12, 3.2), constrained_layout=True)
 
@@ -1247,7 +1245,9 @@ def plot_halpha_insitu_exsitu(
         )
 
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.supylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=fontsize)
+    fig.supylabel(
+        "log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=fontsize
+    )  # CHANGED: per dex
     plt.rcParams["legend.fontsize"] = 8
     ax[-1].legend(loc="lower left", framealpha=0.5)
 

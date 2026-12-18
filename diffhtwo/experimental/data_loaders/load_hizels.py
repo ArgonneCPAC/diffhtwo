@@ -26,8 +26,17 @@ Hizels = namedtuple(
 )
 DELTA_L_HALPHA = -0.4  # uncorrect HiZELS h-alpha L for dust (A_halpha = 1 mag)
 
+
+DELTA_L_littleh = 2 * np.log10(0.7 / DEFAULT_COSMOLOGY.h)
+
 # placeholder for no Ha flux limit as hizels data doesn't go as faint as -20.0
-LOGHA_FLUX_LIMIT_NONE = -20.0
+LOGHA_FLUX_LIMIT = -20.0
+LOG_LHA_HALO_LIMIT = 40.0
+
+NUM_HALOS = 100
+
+LGMP_MIN = 10.5
+LGMP_MAX = 15.0
 
 
 def get_hizels_data(
@@ -36,11 +45,11 @@ def get_hizels_data(
     ssp_data,
     tcurves,
     halpha_wave_aa,
-    logflux_limit=LOGHA_FLUX_LIMIT_NONE,
-    logLHa_halo_limit=40.0,
-    num_halos=100,
-    lgmp_min=10.5,
-    lgmp_max=15.0,
+    logflux_limit=LOGHA_FLUX_LIMIT,
+    logLHa_halo_limit=LOG_LHA_HALO_LIMIT,
+    num_halos=NUM_HALOS,
+    lgmp_min=LGMP_MIN,
+    lgmp_max=LGMP_MAX,
     lc_sky_area_degsq=100,
     n_z_phot_table=15,
 ):
@@ -124,8 +133,10 @@ def _get_mask_from_flux_limit(
     logLHa_limit_dust_corr = logLHa_limit + np.abs(DELTA_L_HALPHA)
     logLHa_halo_limit_dust_corr = logLHa_halo_limit + np.abs(DELTA_L_HALPHA)
 
-    lowest_logLHa_per_bin = HiZELS_halpha["logLHa"] - (
-        HiZELS_halpha["logLHa_binw_full"] / 2
+    lowest_logLHa_per_bin = (
+        HiZELS_halpha["logLHa"]
+        - (HiZELS_halpha["logLHa_binw_full"] / 2)
+        + DELTA_L_littleh
     )
     logLHa_mask = lowest_logLHa_per_bin > logLHa_limit_dust_corr
     logLHa_mask &= lowest_logLHa_per_bin > logLHa_halo_limit_dust_corr
@@ -136,32 +147,21 @@ def _get_mask_from_flux_limit(
 def _get_lgL_bin_edges(
     table, L_colname, bin_width_full_colname, delta_L_halpha=DELTA_L_HALPHA
 ):
-    if len(table) == 0:
-        return jnp.array([])
-    # fully masked redshift: return empty edges instead of failing on table[-1]
-    edges = []
-    for i in range(0, len(table)):
-        edge = np.round(table[L_colname][i] - table[bin_width_full_colname][i] / 2, 2)
-        edges.append(edge)
-    last_edge = np.round(
-        table[L_colname][-1] + table[bin_width_full_colname][-1] / 2, 2
+    lgL = np.asarray(table[L_colname])
+    half_width = np.asarray(table[bin_width_full_colname]) / 2
+    lo = np.round(lgL - half_width, 3) + delta_L_halpha + DELTA_L_littleh
+    hi = np.round(lgL + half_width, 3) + delta_L_halpha + DELTA_L_littleh
+
+    return jnp.array(lo), jnp.array(hi)
+
+
+def pad_dummy_lgL_bin_edges(lo, hi, max_length=18, dummy_Lbin_width=0.2):
+    pad_length = max_length - lo.size
+    dummy_edges = hi[-1] + dummy_Lbin_width * jnp.arange(pad_length + 1)
+    return (
+        jnp.concatenate((lo, dummy_edges[:-1])),
+        jnp.concatenate((hi, dummy_edges[1:])),
     )
-    edges.append(last_edge)
-    edges = jnp.array(edges)
-    edges = edges + delta_L_halpha
-    return edges
-
-
-def pad_dummy_lgL_bin_edges(lg_halpha_Lbin_edges, max_length=20, dummy_Lbin_width=0.2):
-    N_dummy_Lbin_edges = max_length - lg_halpha_Lbin_edges.size
-
-    dummy_Lbin_edges = jnp.linspace(
-        lg_halpha_Lbin_edges[-1],
-        lg_halpha_Lbin_edges[-1] + dummy_Lbin_width * N_dummy_Lbin_edges,
-        endpoint=False,
-        num=N_dummy_Lbin_edges,
-    )
-    return jnp.concatenate((lg_halpha_Lbin_edges, dummy_Lbin_edges[1:]))
 
 
 def pad_dummy_lg_LF_data(lg_halpha_LF_data, lg_halpha_LF_dummy_err, max_length=18):
@@ -187,10 +187,10 @@ def _vol_h0p7_to_hdefault(vol_1e4Mpc3):
     return vol_Mpc3
 
 
-def _lg_phi_corr_to_N_corr(lg_phi_corr, vol_1e4Mpc3):
+def _lg_phi_corr_to_N_corr(lg_phi_corr, vol_1e4Mpc3, dlgL):
     phi_corr = 10**lg_phi_corr
     vol_Mpc3 = 1e4 * vol_1e4Mpc3
-    N_corr = phi_corr * vol_Mpc3
+    N_corr = phi_corr * vol_Mpc3 * dlgL
     return N_corr
 
 
@@ -204,9 +204,9 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
 
     hizels_halpha_delta_z_data = [
         0.02,
-        0.03,
+        0.0213,
         0.032,
-        0.046,
+        0.032,
     ]
 
     """z0p4"""
@@ -223,6 +223,7 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
     halpha_N_data_z0p4 = _lg_phi_corr_to_N_corr(
         HiZELS_halpha_z0p4["logphi_corr"][logLHa_mask_z0p4],
         HiZELS_halpha_z0p4["vol_1e4Mpc3"][logLHa_mask_z0p4],
+        HiZELS_halpha_z0p4["logLHa_binw_full"][logLHa_mask_z0p4],
     )
     halpha_vol_Mpc3_z0p4 = _vol_h0p7_to_hdefault(
         HiZELS_halpha_z0p4["vol_1e4Mpc3"][logLHa_mask_z0p4].data
@@ -253,6 +254,7 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
     halpha_N_data_z0p84 = _lg_phi_corr_to_N_corr(
         HiZELS_halpha_z0p84["logphi_corr"][logLHa_mask_z0p84],
         HiZELS_halpha_z0p84["vol_1e4Mpc3"][logLHa_mask_z0p84],
+        HiZELS_halpha_z0p84["logLHa_binw_full"][logLHa_mask_z0p84],
     )
     halpha_vol_Mpc3_z0p84 = _vol_h0p7_to_hdefault(
         HiZELS_halpha_z0p84["vol_1e4Mpc3"][logLHa_mask_z0p84].data
@@ -283,6 +285,7 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
     halpha_N_data_z1p47 = _lg_phi_corr_to_N_corr(
         HiZELS_halpha_z1p47["logphi_corr"][logLHa_mask_z1p47],
         HiZELS_halpha_z1p47["vol_1e4Mpc3"][logLHa_mask_z1p47],
+        HiZELS_halpha_z1p47["logLHa_binw_full"][logLHa_mask_z1p47],
     )
     halpha_vol_Mpc3_z1p47 = _vol_h0p7_to_hdefault(
         HiZELS_halpha_z1p47["vol_1e4Mpc3"][logLHa_mask_z1p47].data
@@ -313,6 +316,7 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
     halpha_N_data_z2p23 = _lg_phi_corr_to_N_corr(
         HiZELS_halpha_z2p23["logphi_corr"][logLHa_mask_z2p23],
         HiZELS_halpha_z2p23["vol_1e4Mpc3"][logLHa_mask_z2p23],
+        HiZELS_halpha_z2p23["logLHa_binw_full"][logLHa_mask_z2p23],
     )
     halpha_vol_Mpc3_z2p23 = _vol_h0p7_to_hdefault(
         HiZELS_halpha_z2p23["vol_1e4Mpc3"][logLHa_mask_z2p23].data
@@ -386,9 +390,7 @@ def get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit):
     # drop fully masked redshifts from every list, z and dz included,
     # so get_hizels_data builds no lightcone for them
 
-    hizels_halpha_n_bins = sum(
-        edges.size - 1 for edges in hizels_lg_halpha_Lbin_edges_data
-    )
+    hizels_halpha_n_bins = sum(lo.size for lo, _ in hizels_lg_halpha_Lbin_edges_data)
     # computed after filtering so dropped redshifts are not counted
 
     hizels_halpha_n_gals = sum(N.sum() for N in hizels_halpha_N_data)

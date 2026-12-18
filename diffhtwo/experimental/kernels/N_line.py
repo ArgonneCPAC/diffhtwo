@@ -26,12 +26,10 @@ def N_linelum(
 
     gal_weight = lc_data.cen_weight * lc_data.sat_weight
 
-    sig = jnp.diff(lg_Lbin_edges) / 2
-    sig = sig.reshape(sig.size, 1)
-    lg_Lbin_edges = lg_Lbin_edges.reshape(lg_Lbin_edges.size, 1)
-
-    Lbin_lo = lg_Lbin_edges[:-1]
-    Lbin_hi = lg_Lbin_edges[1:]
+    lo, hi = lg_Lbin_edges
+    sig = (hi - lo).reshape(-1, 1) / 2
+    Lbin_lo = lo.reshape(-1, 1)
+    Lbin_hi = hi.reshape(-1, 1)
 
     weight_q = phot_data.weights_q
     weight_ms = phot_data.weights_ms
