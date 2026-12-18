@@ -1,7 +1,7 @@
 import jax.numpy as jnp
+from diffsky import diffndhist_lomem
 from diffsky.burstpop import freqburst_mono
 
-from .. import emline_luminosity
 from .gehrels_err import N_0, N_FLOOR
 from .lc_photline_kern import lc_photline_kern
 
@@ -86,7 +86,8 @@ def get_halpha_LF_q_ms_burst(
         lc_data,
     )
 
-    lgL_bin_centers = 0.5 * (lg_halpha_Lbin_edges[1:] + lg_halpha_Lbin_edges[:-1])
+    lgL_bin_lo, lgL_bin_hi = lg_halpha_Lbin_edges
+    lgL_bin_centers = 0.5 * (lgL_bin_lo + lgL_bin_hi)
 
     return (
         lgL_bin_centers,
@@ -103,18 +104,25 @@ def get_halpha_LF_q_ms_burst(
 
 
 def get_lf_from_linelum(linelum_gal, gal_weight, lg_emline_Lbin_edges, lc_data):
-    sig = jnp.diff(lg_emline_Lbin_edges) / 2
-    sig = sig.reshape(sig.size, 1)
-    _, emline_N = emline_luminosity.get_emline_luminosity_func(
-        linelum_gal,
-        gal_weight,
-        sig=sig,
-        lgL_bin_edges=lg_emline_Lbin_edges,
+    lo, hi = lg_emline_Lbin_edges
+    dlgL = hi - lo
+
+    linelum_gal = linelum_gal.reshape(-1)
+    valid = jnp.isfinite(linelum_gal) & (linelum_gal > 0)
+    lgL = jnp.log10(jnp.where(valid, linelum_gal, 10.0))
+    weight = jnp.where(valid, gal_weight.reshape(-1), 0.0)
+
+    emline_N = diffndhist_lomem.tw_ndhist_weighted(
+        lgL.reshape(-1, 1),
+        dlgL.reshape(-1, 1) / 2,
+        weight,
+        lo.reshape(-1, 1),
+        hi.reshape(-1, 1),
     )
     # take care of bins with low/zero number counts in a similar way
     # to n_mag.get_n_data_err(), using same N_floor and N_0:
     emline_N = jnp.where(emline_N > N_FLOOR, emline_N, N_0)
-    lg_emline_LF = jnp.log10(emline_N / lc_data.lc_tot_vol_mpc3)
+    lg_emline_LF = jnp.log10(emline_N / lc_data.lc_tot_vol_mpc3 / dlgL)
 
     return lg_emline_LF
 
