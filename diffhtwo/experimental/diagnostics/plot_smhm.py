@@ -564,14 +564,15 @@ def plot_smhm_hexbin(
 ):
     n_z_bins = len(zbins)
     fig_width = 7.1
-    fig_height = 1.9
-    fig, ax = plt.subplots(
-        1,
-        len(zbins),
+    fig_height = 4.0
+    fig, axes = plt.subplots(
+        2,
+        4,
         figsize=(fig_width, fig_height),
         constrained_layout=True,
         gridspec_kw={"wspace": 0, "hspace": 0},
     )
+    ax = axes.ravel()
 
     hbs = []
     all_counts = []
@@ -580,7 +581,7 @@ def plot_smhm_hexbin(
     for zbin in range(n_z_bins):
         z_min = zbins[zbin][0]
         z_max = zbins[zbin][1]
-        z_med = str(np.median(zbins[zbin]))
+        z_med = str(np.round(np.median(zbins[zbin], 2)))
         ax[zbin].set_title(r"$z = $" + z_med)
         (
             lc_data,

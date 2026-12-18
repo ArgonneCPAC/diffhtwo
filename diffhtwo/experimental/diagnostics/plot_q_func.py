@@ -15,13 +15,14 @@ def plot_q_func(
     param_collection,
     z_min,
     z_max,
-    d_z,
     num_halos,
     ssp_data,
     tcurves,
     run_label,
     q_funcs_drn,
     savedir,
+    d_z=0.25,
+    sm_cut=10.0,
     lgmp_min=10.5,
     lgmp_max=15.0,
     cosmo_params=DEFAULT_COSMOLOGY,
@@ -46,20 +47,21 @@ def plot_q_func(
         lgmp_max=lgmp_max,
         mc_merge=1,
     )
-
-    p_merge = phot_data.p_merge
-    unmerged = p_merge < 0.5
-
-    lgsm = phot_data.logsm_obs
-    lgsfr_100 = get_logsfr_tau(phot_data, lc_data, ssp_data)
-    lgssfr_100 = lgsfr_100 - lgsm
-    ssfr_100 = 10**lgssfr_100
     t_obs_yr = lc_data.t_obs * 1e9
     z_obs = lc_data.z_obs
     sky_area_degsq = lc_data.sky_area_degsq
 
-    quenched = is_quenched(ssfr_100, t_obs_yr, criterion=-10)
-    sm_thresh = lgsm > 10
+    p_merge = phot_data.p_merge
+    lgsm = phot_data.logsm_obs
+
+    unmerged = p_merge < 0.5
+
+    lgsfr_100 = get_logsfr_tau(phot_data, lc_data, ssp_data)
+    lgssfr_100 = lgsfr_100 - lgsm
+    ssfr_100 = 10**lgssfr_100
+
+    quenched = is_quenched(ssfr_100, t_obs_yr)  # , criterion=-10)
+    sm_thresh = lgsm > sm_cut
 
     z_bin_edges = np.arange(z_min, z_max + d_z, d_z)
     z_bin_centers = 0.5 * (z_bin_edges[1:] + z_bin_edges[:-1])
@@ -128,7 +130,12 @@ def plot_q_func(
         columnspacing=1.0,
         title_fontproperties={"weight": "bold", "size": 5},
     )
-    fig.legend(handles=sim_h, title="Models", loc="outside upper left", **kw)
+    fig.legend(
+        handles=sim_h,
+        title=rf"Models (lg M$_{{*}}$ / M$_{{\odot}}$ > {sm_cut})",
+        loc="outside upper left",
+        **kw,
+    )
     fig.legend(handles=obs_h, title="Observations", loc="outside upper right", **kw)
 
     ax.set_ylabel("log$_{10}$ (n [Mpc$^{-3}$])", fontsize=fontsize)

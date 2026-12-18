@@ -193,7 +193,7 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
                     (label, color if b in bands else None)
                     for b, (label, color) in minerva_bands.items()
                 ],
-                shift=0.8,
+                shift=0.5,
                 ncol=3,
             )
         )

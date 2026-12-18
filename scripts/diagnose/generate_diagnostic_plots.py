@@ -158,22 +158,6 @@ if __name__ == "__main__":
         model_nicknames = [model_nickname_cfg]
 
     for model_nickname in model_nicknames:
-        # pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_hmc_param_collection.hdf5"
-        # param_collection_samples = load_param_collection(pf)
-        # samples = utils.unpack_nested_samples(param_collection_samples)
-        # param_collection_fit = samples[1 * 5000 + 3332]
-
-        # u_coll = dpwm.get_u_param_collection_from_param_collection(
-        #     *param_collection_fit
-        # )
-        # u_flat = dpwm.unroll_u_param_collection_into_flat_array(*u_coll)
-
-        # d = np.load(
-        #     "/Users/kumail/diffdir/inference/run400/halo0/run400_diffstarpop+spspop+merging.npz"
-        # )
-        # for k in d.files:
-        #     print(k, float(getattr(u_flat, k)), float(d[k][1, 3332]))
-
         pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_param_collection.hdf5"
         param_collection_fit = load_param_collection(pf)
 
@@ -332,69 +316,82 @@ if __name__ == "__main__":
                     plt_show=False,
                 )
 
-            if cfg["plots"]["plot_uv"]:
+            if cfg["plots"]["plot_uvlf"]:
                 print("Generating UV plots...")
 
-                # plot_uvlf(
-                #     ran_key,
-                #     param_collection_fit,
-                #     line_wave_table_uv,
-                #     ssp_data_uv,
-                #     sdss.filter_info.tcurves,
-                #     run_label,
-                #     fit_diagnostics_save_drn,
-                #     cfg["bouwens21_drn"],
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     num_halos=num_halos * 2,
-                #     plt_show=False,
-                # )
+                plot_uvlf(
+                    ran_key,
+                    param_collection_fit,
+                    line_wave_table_uv,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    cfg["bouwens21_drn"],
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    num_halos=num_halos * 2,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_uv_mstar"]:
+                print("Generating UV plots...")
+                zbins_uv = [
+                    (0.3, 0.5),
+                    (0.7, 0.9),
+                    (1.3, 1.7),
+                    (2.0, 2.5),
+                    (2.5, 3.5),
+                    (3.5, 4.5),
+                    (4.5, 5.5),
+                    (5.5, 6.5),
+                ]
 
-                # plot_uv_mstar(
-                #     ran_key,
-                #     param_collection_fit,
-                #     zbins_uv_mstar,
-                #     ssp_data_uv,
-                #     sdss.filter_info.tcurves,
-                #     line_wave_table_uv,
-                #     num_halos * int(len(zbins_uv_mstar) / 2),
-                #     run_label,
-                #     fit_diagnostics_save_drn,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
+                plot_uv_mstar(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_uv,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    line_wave_table_uv,
+                    num_halos * int(len(zbins_uv) / 2),
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
 
-                # plot_uv_mstar_density(
-                #     ran_key,
-                #     param_collection_fit,
-                #     zbins_uv_mstar,
-                #     ssp_data_uv,
-                #     sdss.filter_info.tcurves,
-                #     line_wave_table_uv,
-                #     num_halos * int(len(zbins_uv_mstar) / 2),
-                #     run_label,
-                #     fit_diagnostics_save_drn,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
+                plot_uv_mstar_density(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_uv,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    line_wave_table_uv,
+                    num_halos * int(len(zbins_uv) / 2),
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
 
-                # plot_uv_mhalo_density(
-                #     ran_key,
-                #     param_collection_fit,
-                #     zbins_uv_mstar,
-                #     ssp_data_uv,
-                #     sdss.filter_info.tcurves,
-                #     line_wave_table_uv,
-                #     num_halos,
-                #     run_label,
-                #     fit_diagnostics_save_drn,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
+                plot_uv_mhalo_density(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_uv,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    line_wave_table_uv,
+                    num_halos,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_uv_mhalo"]:
+                print("Generating UV plots...")
                 plot_uv_mhalo_mc(
                     ran_key,
                     param_collection_fit,
@@ -491,29 +488,29 @@ if __name__ == "__main__":
                 print("Generating SMHM plots...")
                 zbins_smhm = np.array(
                     [
-                        [0.02, 0.2],
-                        [0.2, 0.5],
-                        [0.5, 1.0],
-                        [1.0, 2.0],
-                        [2.0, 3.0],
-                        [3.0, 4.0],
-                        [4.0, 5.0],
-                        [5.0, 6.5],
+                        [0.02, 0.02],
+                        [0.3, 0.7],
+                        [0.8, 1.2],
+                        [1.7, 2.3],
+                        [2.7, 3.3],
+                        [3.7, 4.3],
+                        [4.7, 5.3],
+                        [5.7, 6.3],
                     ]
                 )
-                plot_smhm(
-                    ran_key,
-                    param_collection_fit,
-                    zbins_smhm,
-                    num_halos,
-                    ssp_data_ha,
-                    feniks.filter_info.tcurves,
-                    run_label,
-                    fit_diagnostics_save_drn,
-                    lgmp_min=lgmp_min,
-                    lgmp_max=lgmp_max,
-                    plt_show=False,
-                )
+                # plot_smhm(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_smhm,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
 
                 # plot_smhm_cen_sat(
                 #     ran_key,
@@ -543,19 +540,19 @@ if __name__ == "__main__":
                 #     plt_show=False,
                 # )
 
-                # plot_smhm_hexbin(
-                #     ran_key,
-                #     param_collection_fit,
-                #     zbins,
-                #     num_halos,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     run_label,
-                #     fit_diagnostics_save_drn,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
+                plot_smhm_hexbin(
+                    ran_key,
+                    param_collection_fit,
+                    zbins_smhm,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
 
             if cfg["plots"]["plot_fq"]:
                 print("Generating fq plots...")
@@ -579,9 +576,8 @@ if __name__ == "__main__":
                 plot_q_func(
                     ran_key,
                     param_collection_fit,
-                    2.0,
-                    6.0,
                     0.2,
+                    6.0,
                     num_halos,
                     ssp_data_ha,
                     feniks.filter_info.tcurves,

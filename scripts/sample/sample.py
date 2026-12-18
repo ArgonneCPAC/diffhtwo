@@ -3,7 +3,6 @@
 #################################################
 import argparse
 import os
-from collections import defaultdict
 from pathlib import Path
 
 import jax
@@ -101,22 +100,21 @@ if __name__ == "__main__":
 
     # attach lightcone-to-lightcone variance
     surveys = ("sdss", "feniks", "minerva")
-    if cfg.get("f_seed_const") is not None:
-        f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
-    elif cfg.get("f_seed_n") is not None:
-        f_seeds = {
-            s: np.load(
-                f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
-            ).item()
-            for s in surveys
-        }
-    else:
-        f_seeds = None
 
-    if f_seeds is not None:
-        sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
-        feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
-        minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
+    # f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
+
+    f_seeds = {
+        s: np.load(
+            f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
+        ).item()[
+            "f_seed"
+        ]  # saved dict is {"f_seed": ..., "bin_center": ...}
+        for s in surveys
+    }
+
+    sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
+    feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
+    minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
 
     diffsky_param_file = (
         cfg["base_path"]
@@ -144,29 +142,27 @@ if __name__ == "__main__":
     # List of indices of varied parameters in the flatten namedtuple
     var_flat_idx = utils.compute_varied_params_indices(var_uparam_flat, uparam_flat)
 
-    # imm_path = f"{out_drn}/covariance_matrix.npy"
-    # if os.path.exists(imm_path):
-    #     imm = np.load(imm_path)
-    #     print(f"loaded precomputed IMM from {imm_path}")
-    # else:
-    #     print(f"computing IMM {imm_path}")
-    #     res = fisher.compute_fisher_matrix(
-    #         var_uparam_flat,
-    #         hmc_post.flat_logposterior_fn,
-    #         include_prior=False,
-    #         verbose=True,
-    #         diffsky_params=uparam_flat,
-    #         sdss_fitting_data=sdss_fitting_data,
-    #         feniks_fitting_data=feniks_fitting_data,
-    #         minerva_fitting_data=minerva_fitting_data,
-    #         var_flat_idx=var_flat_idx,
-    #         lik_key=lik_key,
-    #     )
-    #     imm = res.covariance_matrix
-    #     np.save(imm_path, imm)
-    # assert imm.shape == (len(var_uparam_flat),) * 2
-
-    imm = None
+    imm_path = f"{out_drn}/covariance_matrix.npy"
+    if os.path.exists(imm_path):
+        imm = np.load(imm_path)
+        print(f"loaded precomputed IMM from {imm_path}")
+    else:
+        print(f"computing IMM {imm_path}")
+        res = fisher.compute_fisher_matrix(
+            var_uparam_flat,
+            hmc_post.flat_loglikelihood_fn,
+            include_prior=False,
+            verbose=True,
+            diffsky_params=uparam_flat,
+            sdss_fitting_data=sdss_fitting_data,
+            feniks_fitting_data=feniks_fitting_data,
+            minerva_fitting_data=minerva_fitting_data,
+            lik_key=lik_key,
+        )
+        imm = res.covariance_matrix
+        np.save(imm_path, imm)
+    assert imm.shape == (len(var_uparam_flat),) * 2
+    assert np.all(np.linalg.eigvalsh(imm) > 0), "IMM is not positive definite"
 
     if cfg["sample_fisher"]:
         print("Fisher Sampling ...")
@@ -201,7 +197,7 @@ if __name__ == "__main__":
         hmc_settings = {
             "warmup_num_steps": cfg["hmc_warmup_num_steps"],
             "max_num_doublings": cfg["hmc_max_num_doublings"],
-            "target_accept": cfg["hmc_target_accept"],
+            "target_acceptance_rate": cfg["hmc_target_accept"],
             "initial_step_size": cfg["hmc_initial_step_size"],
         }
 
