@@ -3,7 +3,7 @@ from jax import jit as jjit
 
 from ..kernels.N_line import N_linelum, N_linelum2
 from ..param_utils import get_param_collection_from_u_theta
-from .loss_functions import poisson_nll
+from .loss_functions import negbinom_nll, poisson_nll
 
 
 @jjit
@@ -70,12 +70,9 @@ def get_emline_loss(
         param_collection,
     )
 
-    n_model = N_model / lc_data.lc_tot_vol_mpc3
-    n_data = N_data / vol_Mpc3_data
+    N_model = (N_model / lc_data.lc_tot_vol_mpc3) * (vol_Mpc3_data)
 
-    emline_loss = poisson_nll(n_model, n_data)
-
-    return emline_loss
+    return negbinom_nll(N_model, N_data)
 
 
 def _loss_emline_kern(
