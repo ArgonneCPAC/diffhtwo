@@ -84,10 +84,14 @@ def plot_halpha_minerva(
             z_data,
             param_collection,
         )
-        n_model = N_model / z_data.lc_data.lc_tot_vol_mpc3
-        n_data = z_data.lf_data.N_data / z_data.data_vol_mpc3
-        bin_centers = (z_data.lf_data.bin_lo + z_data.lf_data.bin_hi) / 2
-        bin_centers = bin_centers.squeeze()
+
+        bin_hi = z_data.lf_data.bin_hi.squeeze(-1)
+        bin_lo = z_data.lf_data.bin_lo.squeeze(-1)
+
+        dlogL = bin_hi - bin_lo
+        n_model = N_model / z_data.lc_data.lc_tot_vol_mpc3 / dlogL
+        n_data = z_data.lf_data.N_data / z_data.data_vol_mpc3 / dlogL
+        bin_centers = (bin_lo + bin_hi) / 2
 
         ax.scatter(
             bin_centers,
@@ -136,7 +140,7 @@ def plot_halpha_minerva(
         ncol=2,
         fontsize=legendsize,
     )
-    ax.set_ylim(-5.5, 1.0)
+    ax.set_ylim(-5.0, 2.0)
     ax.set_xlim(38.0, 44.3)
 
     ax.annotate(
@@ -157,7 +161,7 @@ def plot_halpha_minerva(
     )
 
     ax.set_xlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=labelsize)
-    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=labelsize)
+    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=labelsize)
 
     fig.savefig(
         savedir + "/" + run_label + "_halpha_LF_minerva" + ".png",
