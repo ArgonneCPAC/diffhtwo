@@ -84,10 +84,14 @@ def plot_halpha_minerva(
             z_data,
             param_collection,
         )
-        n_model = N_model / z_data.lc_data.lc_tot_vol_mpc3
-        n_data = z_data.lf_data.N_data / z_data.data_vol_mpc3
-        bin_centers = (z_data.lf_data.bin_lo + z_data.lf_data.bin_hi) / 2
-        bin_centers = bin_centers.squeeze()
+
+        bin_hi = z_data.lf_data.bin_hi.squeeze(-1)
+        bin_lo = z_data.lf_data.bin_lo.squeeze(-1)
+
+        dlogL = bin_hi - bin_lo
+        n_model = N_model / z_data.lc_data.lc_tot_vol_mpc3 / dlogL
+        n_data = z_data.lf_data.N_data / z_data.data_vol_mpc3 / dlogL
+        bin_centers = (bin_lo + bin_hi) / 2
 
         ax.scatter(
             bin_centers,
@@ -136,7 +140,7 @@ def plot_halpha_minerva(
         ncol=2,
         fontsize=legendsize,
     )
-    ax.set_ylim(-5.5, 1.0)
+    ax.set_ylim(-5.0, 2.0)
     ax.set_xlim(38.0, 44.3)
 
     ax.annotate(
@@ -157,7 +161,7 @@ def plot_halpha_minerva(
     )
 
     ax.set_xlabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=labelsize)
-    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$])", fontsize=labelsize)
+    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$ dex$^{-1}$])", fontsize=labelsize)
 
     fig.savefig(
         savedir + "/" + run_label + "_halpha_LF_minerva" + ".png",
@@ -214,7 +218,14 @@ def plot_halpha(
 
     offsets_z = np.array([0, 0.2, 0.5, 0.8])
 
-    fig, ax = plt.subplots(1, figsize=(4.3, 4), constrained_layout=True)
+    fig, (ax_A, ax) = plt.subplots(
+        2,
+        1,
+        figsize=(4.3, 5),
+        sharex=True,
+        height_ratios=(1, 4),
+        constrained_layout=True,
+    )
 
     cut_x, cut_y = [], []
     for i in range(0, len(hizels.z[0])):
@@ -230,6 +241,7 @@ def plot_halpha(
             num_halos=num_halos,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
+            return_dustfree=True,
         )
         (
             lgL_bin_centers,
@@ -242,6 +254,8 @@ def plot_halpha(
             spec_kern_results,
             lg_halpha_Lbin_edges,
             lc_data,
+            lg_halpha_LF_dustfree,
+            A_halpha_med,
         ) = _res
 
         logL_lim = np.log10(
@@ -287,6 +301,24 @@ def plot_halpha(
             label=" z = " + str(hizels.z[0][i]),
             lw=lw,
         )
+        ax.plot(
+            lgL_bin_centers,
+            lg_halpha_LF_dustfree + offsets_z[i],
+            color=colors_z[i],
+            alpha=alpha,
+            ls="--",
+            lw=1,
+        )
+        # median A_Ha of galaxies in each (dust-attenuated) luminosity bin
+        ax_A.plot(
+            lgL_bin_centers,
+            A_halpha_med,
+            color=colors_z[i],
+            alpha=alpha,
+            marker="o",
+            markersize=2.5,
+            lw=1,
+        )
 
         ax.set_xlim(xlim)
         ax.set_ylim(ylim)
@@ -294,7 +326,7 @@ def plot_halpha(
     ax.plot(
         cut_x,
         cut_y,
-        ls="--",
+        ls="-.",
         c="k",
         lw=1.5,
         alpha=0.5,
@@ -318,29 +350,33 @@ def plot_halpha(
     #     transform=plt.gca().get_xaxis_transform(),
     # )
 
-    ax.minorticks_on()
-    ax.tick_params(
-        which="major",
-        direction="in",
-        top=True,
-        right=True,
-        length=6,
-        width=1,
-        labelsize=10,
-    )
-    ax.tick_params(
-        which="minor",
-        direction="in",
-        top=True,
-        right=True,
-        length=3,
-        width=0.8,
-        labelsize=10,
-    )
+    for a in (ax_A, ax):
+        a.minorticks_on()
+        a.tick_params(
+            which="major",
+            direction="in",
+            top=True,
+            right=True,
+            length=6,
+            width=1,
+            labelsize=10,
+        )
+        a.tick_params(
+            which="minor",
+            direction="in",
+            top=True,
+            right=True,
+            length=3,
+            width=0.8,
+            labelsize=10,
+        )
+    ax_A.set_ylim(0, 1)
+    ax_A.set_ylabel(r"A$_{H\alpha}$ [mag]", fontsize=12)
 
     handles_z, labels_z = ax.get_legend_handles_labels()
     handles = [
         Line2D([], [], color="k", lw=lw, label="diffsky"),
+        Line2D([], [], color="k", lw=1, ls="--", label="diffsky (dust-free)"),
         ax.errorbar(
             [],
             [],

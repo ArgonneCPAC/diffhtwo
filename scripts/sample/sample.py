@@ -99,22 +99,22 @@ if __name__ == "__main__":
     )
 
     # attach lightcone-to-lightcone variance
-    surveys = ("sdss", "feniks", "minerva")
+    # surveys = ("sdss", "feniks", "minerva")
 
     # f_seeds = {s: defaultdict(lambda: cfg["f_seed_const"]) for s in surveys}
 
-    f_seeds = {
-        s: np.load(
-            f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
-        ).item()[
-            "f_seed"
-        ]  # saved dict is {"f_seed": ..., "bin_center": ...}
-        for s in surveys
-    }
+    # f_seeds = {
+    #     s: np.load(
+    #         f'{fits_drn}/f_seed_{s}_n{cfg["f_seed_n"]}.npy', allow_pickle=True
+    #     ).item()[
+    #         "f_seed"
+    #     ]  # saved dict is {"f_seed": ..., "bin_center": ...}
+    #     for s in surveys
+    # }
 
-    sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
-    feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
-    minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
+    # sdss_fitting_data = attach_f_seed(sdss_fitting_data, f_seeds["sdss"])
+    # feniks_fitting_data = attach_f_seed(feniks_fitting_data, f_seeds["feniks"])
+    # minerva_fitting_data = attach_f_seed(minerva_fitting_data, f_seeds["minerva"])
 
     diffsky_param_file = (
         cfg["base_path"]
