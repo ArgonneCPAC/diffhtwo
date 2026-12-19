@@ -15,6 +15,13 @@ def weighted_percentiles(values, weights, percentiles=(16, 50, 84)):
     return values[np.searchsorted(cum_weights, cutoffs)]
 
 
+def weighted_mean_and_scatter(values, weights):
+    """Weighted mean and standard deviation"""
+    mean = np.average(values, weights=weights)
+    variance = np.average((values - mean) ** 2, weights=weights)
+    return mean, np.sqrt(variance)
+
+
 @jjit
 def lupton_log10(t, log10_clip, t0=0.0, M0=0.0, alpha=1 / jnp.log(10.0)):
     """Clipped base-10 log function taken from
