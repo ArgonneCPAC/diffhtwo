@@ -1,9 +1,12 @@
 import jax.numpy as jnp
+import numpy as np
 from diffsky import diffndhist_lomem
 from diffsky.burstpop import freqburst_mono
 
+from ..utils import weighted_percentiles
 from .gehrels_err import N_0, N_FLOOR
 from .lc_photline_kern import lc_photline_kern
+from .line_dustfree import linelum_gal_dustfree
 
 
 def get_halpha_LF_q_ms_burst(
@@ -21,6 +24,7 @@ def get_halpha_LF_q_ms_burst(
     sky_area_degsq=10000,
     n_z_phot_table=15,
     mc_merge=1,
+    return_dustfree=False,
 ):
     z_min = halpha_LF_z - (halpha_LF_delta_z / 2)
     z_max = halpha_LF_z + (halpha_LF_delta_z / 2)
@@ -89,7 +93,7 @@ def get_halpha_LF_q_ms_burst(
     lgL_bin_lo, lgL_bin_hi = lg_halpha_Lbin_edges
     lgL_bin_centers = 0.5 * (lgL_bin_lo + lgL_bin_hi)
 
-    return (
+    res = (
         lgL_bin_centers,
         lg_halpha_LF,
         lg_halpha_LF_q,
@@ -101,6 +105,55 @@ def get_halpha_LF_q_ms_burst(
         lg_halpha_Lbin_edges,
         lc_data,
     )
+    if not return_dustfree:
+        return res
+
+    # dust-free: same ran_key and lc_data, so same galaxies as above
+    linelum_gal_nodust, _ = linelum_gal_dustfree(
+        ran_key,
+        lc_data,
+        ssp_data,
+        line_wave_table,
+        *param_collection,
+        mc_merge=mc_merge,
+    )
+    lg_halpha_LF_dustfree = get_lf_from_linelum(
+        linelum_gal_nodust[unmerged],
+        gal_weight[unmerged],
+        lg_halpha_Lbin_edges,
+        lc_data,
+    )
+    A_halpha_med = get_A_line_median(
+        linelum_gal[unmerged],
+        linelum_gal_nodust[unmerged],
+        gal_weight[unmerged],
+        lg_halpha_Lbin_edges,
+    )
+
+    return *res, lg_halpha_LF_dustfree, A_halpha_med
+
+
+def get_A_line_median(linelum_gal, linelum_gal_nodust, gal_weight, lg_Lbin_edges):
+    """Weighted median line attenuation [mag] in bins of dust-attenuated
+    line luminosity. NaN where a bin is empty"""
+    linelum_gal = np.asarray(linelum_gal).reshape(-1)
+    linelum_gal_nodust = np.asarray(linelum_gal_nodust).reshape(-1)
+    gal_weight = np.asarray(gal_weight).reshape(-1)
+
+    valid = (linelum_gal > 0) & (linelum_gal_nodust > 0)
+    lgL = np.log10(linelum_gal[valid])
+    A_line = -2.5 * (lgL - np.log10(linelum_gal_nodust[valid]))
+    weight = gal_weight[valid]
+
+    lo, hi = np.asarray(lg_Lbin_edges)
+    A_line_med = np.full(len(lo), np.nan)
+    for b in range(len(lo)):
+        in_bin = (lgL > lo[b]) & (lgL <= hi[b])
+        if weight[in_bin].sum() > 0:
+            (A_line_med[b],) = weighted_percentiles(
+                A_line[in_bin], weight[in_bin], percentiles=(50,)
+            )
+    return A_line_med
 
 
 def get_lf_from_linelum(linelum_gal, gal_weight, lg_emline_Lbin_edges, lc_data):

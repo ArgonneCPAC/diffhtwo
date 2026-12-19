@@ -74,11 +74,11 @@ SPACES_AT_Z = [
             ("i", True, (0.02, 0.2)),
             ("z", True, (0.02, 0.2)),
         ],
-        "ccd": [("Ur_ri", True, (0.02, 0.2)), ("Gr_ri", True, (0.02, 0.2))],
+        "ccd": [("Ur_ri", False, (0.02, 0.2)), ("Gr_ri", True, (0.02, 0.2))],
         "cmd": [
-            ("R_ur", True, (0.02, 0.2)),
+            ("R_ur", False, (0.02, 0.2)),
             ("R_gr", True, (0.02, 0.2)),
-            ("R_ri", True, (0.02, 0.2)),
+            ("R_ri", False, (0.02, 0.2)),
         ],
         "condc": [
             ("R_ug", False, (0.02, 0.2)),
@@ -88,7 +88,7 @@ SPACES_AT_Z = [
         ],
         "condccd": [
             ("R_ug_gr", False, (0.02, 0.2)),
-            ("R_gr_ri", True, (0.02, 0.2)),
+            ("R_gr_ri", False, (0.02, 0.2)),
         ],
     },
 ]

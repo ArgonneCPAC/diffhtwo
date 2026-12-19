@@ -825,153 +825,153 @@ if __name__ == "__main__":
                     plt_show=False,
                 )
 
-            """
-            Plot HiZELS
-            """
-            if cfg["plot_hizels"]:
-                hizels_drn = Path(hizels_drn)
-                hizels_label = "hizels_" + run_label
-                hizels = load_hizels.get_hizels_data(
-                    hizels_drn,
-                    ran_key,
-                    ssp_data_ha,
-                    feniks.filter_info.tcurves,
-                    halpha_wave_aa,
-                    lgmp_min=lgmp_min,
-                    lgmp_max=lgmp_max,
-                )
+        """
+        Plot HiZELS
+        """
+        if cfg["plot_hizels"]:
+            hizels_drn = Path(hizels_drn)
+            hizels_label = "hizels_" + run_label
+            hizels = load_hizels.get_hizels_data(
+                hizels_drn,
+                ran_key,
+                ssp_data_ha,
+                feniks.filter_info.tcurves,
+                halpha_wave_aa,
+                lgmp_min=lgmp_min,
+                lgmp_max=lgmp_max,
+            )
 
-                print("Generating h-alpha LF plot...")
-                plot_halpha(
+            print("Generating h-alpha LF plot...")
+            plot_halpha(
+                ran_key,
+                hizels_drn,
+                param_collection_fit,
+                ssp_data_ha,
+                feniks.filter_info.tcurves,
+                halpha_wave_aa,
+                hizels_label,
+                fit_diagnostics_save_drn,
+                num_halos=num_halos,
+                lgmp_min=lgmp_min,
+                lgmp_max=lgmp_max,
+                logHa_flux_limit_fit=logHa_flux_limit,
+                logLHa_halo_limit=logLHa_halo_limit,
+                plt_show=False,
+            )
+            # plot_halpha_ltd(
+            #     ran_key,
+            #     hizels_drn,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     logHa_flux_limit_fit=logHa_flux_limit,
+            #     logLHa_halo_limit=logLHa_halo_limit,
+            #     plt_show=False,
+            # )
+
+            # print("Generating h-alpha LF ms/q/burst plot...")
+            # plot_halpha_ms_q_burst(
+            #     ran_key,
+            #     hizels,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
+
+            # print("Generating h-alpha LF ssfr plot...")
+            # plot_halpha_ssfr(
+            #     ran_key,
+            #     hizels,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
+
+            # print("Generating h-alpha LF sfr plot...")
+            # plot_halpha_sfr_single_z(
+            #     ran_key,
+            #     hizels,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
+
+            # plot_halpha_sfr(
+            #     ran_key,
+            #     hizels,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
+
+            # print("Generating h-alpha LF in-situ/ex-situ plot...")
+            # plot_halpha_insitu_exsitu(
+            #     ran_key,
+            #     hizels,
+            #     param_collection_fit,
+            #     ssp_data_ha,
+            #     feniks.filter_info.tcurves,
+            #     halpha_wave_aa,
+            #     hizels_label,
+            #     fit_diagnostics_save_drn,
+            #     num_halos=num_halos,
+            #     lgmp_min=lgmp_min,
+            #     lgmp_max=lgmp_max,
+            #     plt_show=False,
+            # )
+
+            if cfg["plots"]["plot_halpha_mstar"]:
+                print("Generating H-alpha Mstar plot...")
+                zbins_ha_mstar = [(0.3, 0.5), (0.7, 0.9), (1.3, 1.7), (2.0, 2.5)]
+
+                plot_halpha_mstar(
                     ran_key,
-                    hizels_drn,
                     param_collection_fit,
+                    zbins_ha_mstar,
                     ssp_data_ha,
-                    feniks.filter_info.tcurves,
+                    sdss.filter_info.tcurves,
                     halpha_wave_aa,
-                    hizels_label,
+                    num_halos * int(len(zbins_ha_mstar) / 2),
+                    run_label,
                     fit_diagnostics_save_drn,
-                    num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
-                    logHa_flux_limit_fit=logHa_flux_limit,
-                    logLHa_halo_limit=logLHa_halo_limit,
                     plt_show=False,
                 )
-                # plot_halpha_ltd(
-                #     ran_key,
-                #     hizels_drn,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     logHa_flux_limit_fit=logHa_flux_limit,
-                #     logLHa_halo_limit=logLHa_halo_limit,
-                #     plt_show=False,
-                # )
-
-                # print("Generating h-alpha LF ms/q/burst plot...")
-                # plot_halpha_ms_q_burst(
-                #     ran_key,
-                #     hizels,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                # print("Generating h-alpha LF ssfr plot...")
-                # plot_halpha_ssfr(
-                #     ran_key,
-                #     hizels,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                # print("Generating h-alpha LF sfr plot...")
-                # plot_halpha_sfr_single_z(
-                #     ran_key,
-                #     hizels,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                # plot_halpha_sfr(
-                #     ran_key,
-                #     hizels,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                # print("Generating h-alpha LF in-situ/ex-situ plot...")
-                # plot_halpha_insitu_exsitu(
-                #     ran_key,
-                #     hizels,
-                #     param_collection_fit,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     halpha_wave_aa,
-                #     hizels_label,
-                #     fit_diagnostics_save_drn,
-                #     num_halos=num_halos,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                if cfg["plots"]["plot_halpha_mstar"]:
-                    print("Generating H-alpha Mstar plot...")
-                    zbins_ha_mstar = [(0.3, 0.5), (0.7, 0.9), (1.3, 1.7), (2.0, 2.5)]
-
-                    plot_halpha_mstar(
-                        ran_key,
-                        param_collection_fit,
-                        zbins_ha_mstar,
-                        ssp_data_ha,
-                        sdss.filter_info.tcurves,
-                        halpha_wave_aa,
-                        num_halos * int(len(zbins_ha_mstar) / 2),
-                        run_label,
-                        fit_diagnostics_save_drn,
-                        lgmp_min=lgmp_min,
-                        lgmp_max=lgmp_max,
-                        plt_show=False,
-                    )
 
         """
         Plot FENIKS
