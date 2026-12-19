@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run409
-model_nickname: run409_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run409/diagnostic_plots/diffstarpop+spspop+merging
+model_drn: /Users/kumail/diffdir/fits/run410
+model_nickname: run410_diffstarpop+spspop+merging
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run410/diagnostic_plots/diffstarpop+spspop+merging
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -23,11 +23,11 @@ skip_epochs_lt: -1
 skip_epochs_gt: 40
 
 plot_sdss: False
-plot_feniks: True
-plot_hizels: False
-plot_minerva: True
+plot_feniks: False
+plot_hizels: True
+plot_minerva: False
 
-plot_all: True
+plot_all: False
 
 num_halos : 5000
 sky_area_degsq: 1
@@ -35,8 +35,8 @@ sky_area_degsq: 1
 lgmp_min: 10.5
 lgmp_max: 15.0
 
-logHa_flux_limit: -16.0
-logLHa_halo_limit: 42.2
+logHa_flux_limit: -16.5
+logLHa_halo_limit: 38.0
 
 defaults:
   diffstarpop: False
@@ -45,12 +45,12 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: True
+  plot_app_mag_funcs: False
   plot_app_mag_pulls: False
 
   plot_exsitu_frac_z0: False
 
-  plot_color_contours: True
+  plot_color_contours: False
   plot_cond_colors: False
   plot_condccd: False
   
@@ -61,7 +61,7 @@ plots:
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
-  plot_halpha_lf: False
+  plot_halpha_lf: True
 
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: False
@@ -73,7 +73,7 @@ plots:
   plot_smhm: False
   plot_sfms: False
   plot_fq: False
-  plot_q_func: True
+  plot_q_func: False
 
   plot_mag_z: False
   plot_color_z: False

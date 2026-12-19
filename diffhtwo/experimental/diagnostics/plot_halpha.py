@@ -218,7 +218,14 @@ def plot_halpha(
 
     offsets_z = np.array([0, 0.2, 0.5, 0.8])
 
-    fig, ax = plt.subplots(1, figsize=(4.3, 4), constrained_layout=True)
+    fig, (ax_A, ax) = plt.subplots(
+        2,
+        1,
+        figsize=(4.3, 5),
+        sharex=True,
+        height_ratios=(1, 4),
+        constrained_layout=True,
+    )
 
     cut_x, cut_y = [], []
     for i in range(0, len(hizels.z[0])):
@@ -234,6 +241,7 @@ def plot_halpha(
             num_halos=num_halos,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
+            return_dustfree=True,
         )
         (
             lgL_bin_centers,
@@ -246,6 +254,8 @@ def plot_halpha(
             spec_kern_results,
             lg_halpha_Lbin_edges,
             lc_data,
+            lg_halpha_LF_dustfree,
+            A_halpha_med,
         ) = _res
 
         logL_lim = np.log10(
@@ -291,6 +301,24 @@ def plot_halpha(
             label=" z = " + str(hizels.z[0][i]),
             lw=lw,
         )
+        ax.plot(
+            lgL_bin_centers,
+            lg_halpha_LF_dustfree + offsets_z[i],
+            color=colors_z[i],
+            alpha=alpha,
+            ls="--",
+            lw=1,
+        )
+        # median A_Ha of galaxies in each (dust-attenuated) luminosity bin
+        ax_A.plot(
+            lgL_bin_centers,
+            A_halpha_med,
+            color=colors_z[i],
+            alpha=alpha,
+            marker="o",
+            markersize=2.5,
+            lw=1,
+        )
 
         ax.set_xlim(xlim)
         ax.set_ylim(ylim)
@@ -298,7 +326,7 @@ def plot_halpha(
     ax.plot(
         cut_x,
         cut_y,
-        ls="--",
+        ls="-.",
         c="k",
         lw=1.5,
         alpha=0.5,
@@ -322,29 +350,33 @@ def plot_halpha(
     #     transform=plt.gca().get_xaxis_transform(),
     # )
 
-    ax.minorticks_on()
-    ax.tick_params(
-        which="major",
-        direction="in",
-        top=True,
-        right=True,
-        length=6,
-        width=1,
-        labelsize=10,
-    )
-    ax.tick_params(
-        which="minor",
-        direction="in",
-        top=True,
-        right=True,
-        length=3,
-        width=0.8,
-        labelsize=10,
-    )
+    for a in (ax_A, ax):
+        a.minorticks_on()
+        a.tick_params(
+            which="major",
+            direction="in",
+            top=True,
+            right=True,
+            length=6,
+            width=1,
+            labelsize=10,
+        )
+        a.tick_params(
+            which="minor",
+            direction="in",
+            top=True,
+            right=True,
+            length=3,
+            width=0.8,
+            labelsize=10,
+        )
+    ax_A.set_ylim(bottom=0)
+    ax_A.set_ylabel(r"A$_{H\alpha}$ [mag]", fontsize=12)
 
     handles_z, labels_z = ax.get_legend_handles_labels()
     handles = [
         Line2D([], [], color="k", lw=lw, label="diffsky"),
+        Line2D([], [], color="k", lw=1, ls="--", label="diffsky (dust-free)"),
         ax.errorbar(
             [],
             [],
