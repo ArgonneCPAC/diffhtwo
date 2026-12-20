@@ -2,10 +2,10 @@ from collections import namedtuple
 
 import jax.numpy as jnp
 import numpy as np
-from diffsky.burstpop import freqburst_mono
-from diffsky.experimental import mc_diffstarpop_wrappers as mcdw
-from diffsky.experimental import precompute_ssp_phot as psspp
-from diffsky.experimental.kernels import mc_randoms
+from diffsky.sed_models.ou26.burstpop import freqburst_mono
+from diffsky.sed_models.ou26 import mc_diffstarpop_wrappers as mcdw
+from diffsky.sed_models.ou26 import precompute_ssp_phot as psspp
+from diffsky.sed_models.ou26.kernels import mc_randoms
 from diffstar.defaults import FB
 from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 

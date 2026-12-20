@@ -3,9 +3,13 @@
 from collections import namedtuple
 from functools import partial
 
-from diffsky.experimental import mc_diffstarpop_wrappers as mcdw
-from diffsky.experimental.kernels import mc_randoms
-from diffsky.merging import compute_x_tot_from_x_in_situ, merging_kernels, merging_model
+from diffsky.sed_models.ou26 import mc_diffstarpop_wrappers as mcdw
+from diffsky.sed_models.ou26.kernels import mc_randoms
+from diffsky.sed_models.ou26.merging import (
+    compute_x_tot_from_x_in_situ,
+    merging_kernels,
+    merging_model,
+)
 from jax import jit as jjit
 from jax import numpy as jnp
 

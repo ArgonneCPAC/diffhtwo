@@ -7,7 +7,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from diffsky.experimental.inference import prior, utils
-from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
+from diffsky.sed_models.ou26 import diffsky_param_wrapper_merging as dpwm
 from diffsky.param_utils.load_calib_params import load_param_collection
 from dsps import load_ssp_templates
 from dsps.data_loaders import load_emline_info as lemi

@@ -3,7 +3,7 @@
 import os
 
 import numpy as np
-from diffsky.dustpop.avpop_mono import (
+from diffsky.sed_models.ou26.dustpop.avpop_mono import (
     DEFAULT_AVPOP_PARAMS,
     get_av_from_avpop_params_scalar,
 )

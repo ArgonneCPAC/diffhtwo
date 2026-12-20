@@ -1,5 +1,7 @@
 import numpy as np
-from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
+    DEFAULT_PARAM_COLLECTION,
+)
 from jax import random as jran
 
 from ..cat_weight import compute_mag_weight
