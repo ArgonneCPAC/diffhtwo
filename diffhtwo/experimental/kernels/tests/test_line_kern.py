@@ -1,5 +1,9 @@
 import numpy as np
-from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
+import pytest
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
+    DEFAULT_PARAM_COLLECTION,
+)
+from diffsky.sed_models.ou26.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
 from jax import random as jran
 
 from ..line_kern import get_A_line_median, get_halpha_LF_q_ms_burst
@@ -38,14 +42,36 @@ def test_line_kern(fake_subset_ssp_data, hizels_fitting_data, feniks):
     assert np.isfinite(lg_halpha_LF_burst.all())
 
 
-def test_line_kern_dustfree(fake_subset_ssp_data, hizels_fitting_data, feniks):
+def _grey_param_collection(dmag):
+    """Shift every band by the same dmag via the SSP error model"""
+    dr_keys = [k for k in ZERO_SSPERR_PARAMS._fields if "_dr_y" in k]
+    grey = ZERO_SSPERR_PARAMS._replace(**{k: dmag for k in dr_keys})
+    return DEFAULT_PARAM_COLLECTION._replace(ssperr_params=grey)
+
+
+@pytest.mark.parametrize("ssperr_dmag", [None, -0.5, 0.5])
+def test_line_kern_dustfree(
+    ssperr_dmag, fake_subset_ssp_data, hizels_fitting_data, feniks
+):
+    """A(Halpha) is non-negative even under a large SSP offset, which only holds
+    if the dust-free line luminosity gets the same SSP error as the dusty one"""
     ssp_data, emline_wave_aa = fake_subset_ssp_data
+    param_collection = (
+        DEFAULT_PARAM_COLLECTION
+        if ssperr_dmag is None
+        else _grey_param_collection(ssperr_dmag)
+    )
+
+    # The fake SSP data give log L_Halpha ~ 45-48, above the HiZELS bins, so
+    # use bins that cover the model galaxies
+    lg_Lbin_lo = np.arange(44.0, 48.5, 0.5)
+    lg_Lbin_edges = (lg_Lbin_lo, lg_Lbin_lo + 0.5)
 
     *_, lg_halpha_LF_dustfree, A_halpha_med = get_halpha_LF_q_ms_burst(
         jran.key(0),
-        DEFAULT_PARAM_COLLECTION,
+        param_collection,
         emline_wave_aa,
-        hizels_fitting_data.lg_Lbin_edges[0][0],
+        lg_Lbin_edges,
         hizels_fitting_data.z[0][0],
         hizels_fitting_data.dz[0][0],
         ssp_data,

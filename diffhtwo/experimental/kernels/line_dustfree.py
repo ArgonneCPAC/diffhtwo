@@ -6,6 +6,7 @@ from diffsky.sed_models.ou26.kernels import (
     phot_kernels_in_situ,
 )
 from diffsky.sed_models.ou26.kernels import ssp_weight_kernels as sspwk
+from diffsky.sed_models.ou26.ssp_err_model import ssp_err_model
 from diffstar.defaults import FB
 from dsps.cosmology import DEFAULT_COSMOLOGY
 from jax import jit as jjit
@@ -81,9 +82,20 @@ def linelum_gal_dustfree(
     # no dust attenuation, all ones
     dust_ftrans_lines = jnp.ones((n_gal, n_line, n_age))
 
+    # same SSP error as the dusty line luminosity in diffsky, so that the ratio
+    # of the two isolates dust attenuation
+    line_wave_galpop = jnp.broadcast_to(line_wave_table, (n_gal, n_line))
+    frac_ssp_errors_nonoise = ssp_err_model.frac_ssp_err_multline_galpop(
+        ssperr_params, phot_kern_results.logsm_obs, lc_data.z_obs, line_wave_galpop
+    )
+    frac_ssp_errors = ssp_err_model.get_noisy_frac_ssp_errors(
+        line_wave_galpop, frac_ssp_errors_nonoise, phot_randoms.delta_mag_ssp_scatter
+    )
+
     dustfree_linelum_gal_in_situ = sspwk._compute_linelum_from_weights(
         phot_kern_results.logsm_obs,
         dust_ftrans_lines,
+        frac_ssp_errors,
         ssp_data,
         phot_kern_results.ssp_weights,
     )
