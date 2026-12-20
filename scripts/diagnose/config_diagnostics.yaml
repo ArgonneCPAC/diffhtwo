@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run410
-model_nickname: run410_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run410/diagnostic_plots/diffstarpop+spspop+merging
+model_drn: /Users/kumail/diffdir/fits/run413
+model_nickname: run413_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run413/diagnostic_plots/all
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -18,8 +18,10 @@ frac_ex_situ_lit_drn: /Users/kumail/diffdir/ex_situ_frac_lit
 fq_drn: /Users/kumail/diffdir/fq_lit
 um_fq_drn: /Users/kumail/umachine-dr1/data/qfs
 q_funcs_drn: /Users/kumail/diffdir/q_funcs
-bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf0
-skip_epochs_lt: -1
+bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf
+kzaidi26_uds_smfs_drn: /Users/kumail/FENIKS/SMFs_w_Mostercv/DenseBasis/uds_kzaidi
+
+skip_epochs_lt: 4
 skip_epochs_gt: 40
 
 plot_sdss: False
@@ -27,7 +29,7 @@ plot_feniks: False
 plot_hizels: True
 plot_minerva: False
 
-plot_all: False
+plot_all: True
 
 num_halos : 5000
 sky_area_degsq: 1
@@ -45,7 +47,7 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: False
+  plot_app_mag_funcs: True
   plot_app_mag_pulls: False
 
   plot_exsitu_frac_z0: False
@@ -74,13 +76,15 @@ plots:
   plot_sfms: False
   plot_fq: False
   plot_q_func: False
+  plot_smf: True
 
   plot_mag_z: False
   plot_color_z: False
+
+  plot_ssperr: False
   
   plot_hod: False
   plot_mags: False
-  plot_ssperr: False
   plot_massive_cen_colors: False
   plot_merging_sat_colors: False
   plot_insitu_sm: False

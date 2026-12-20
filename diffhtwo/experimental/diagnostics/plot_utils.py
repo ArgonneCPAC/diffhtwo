@@ -1,5 +1,21 @@
 import numpy as np
-from matplotlib.colors import LogNorm
+from matplotlib.colors import LinearSegmentedColormap, LogNorm
+
+COLOR_ANCHORS = [
+    "#7C93D6",
+    "#8DC8D3",
+    "#A3DBB4",
+    "#BCDC9F",
+    "#DAD9AB",
+    "#EACFA2",
+    "#E9C19D",
+    "#D99B9B",
+]
+
+
+def get_n_colors(n):
+    cmap = LinearSegmentedColormap.from_list("colors", COLOR_ANCHORS)
+    return [cmap(x) for x in np.linspace(0, 1, n)]
 
 
 def make_thresholded_reduce_C_function(weights, threshold=1e-5):
