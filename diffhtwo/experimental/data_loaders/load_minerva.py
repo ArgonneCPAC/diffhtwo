@@ -52,7 +52,7 @@ AREA_FILE = "minerva_space_areas_w_f444w_arcminsq.dat"
 
 # space binning defaults
 D_MAG_1d = 0.2
-D_MAG_2d = 0.1
+D_MAG_2d = 0.2
 GAUSS_SIG_2d = 3.0
 D_MAG_COND = 1.0
 

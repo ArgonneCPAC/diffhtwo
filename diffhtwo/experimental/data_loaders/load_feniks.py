@@ -93,9 +93,9 @@ SPACES_AT_Z = [
             ("H", True, (0.2, 0.35)),
             ("K", True, (0.2, 0.35)),
         ],
-        "ccd": [("Gr_ri", False, (0.2, 0.35))],
+        "ccd": [("Gr_ri", True, (0.2, 0.35))],
         "cmd": [
-            ("K_ri", False, (0.2, 0.35)),
+            ("K_ri", True, (0.2, 0.35)),
             ("K_gr", True, (0.2, 0.35)),
             ("K_JH", True, (0.2, 0.35)),
             ("NB0816_iNB0816", False, (0.233, 0.251)),
@@ -107,7 +107,7 @@ SPACES_AT_Z = [
         ],
         "condccd": [
             ("K_ug_gr", False, (0.2, 0.35)),
-            ("K_gr_ri", False, (0.2, 0.35)),
+            ("K_gr_ri", True, (0.2, 0.35)),
         ],
     },
     {
@@ -151,11 +151,11 @@ SPACES_AT_Z = [
             ("H", True, (0.7, 1.0)),
             ("K", True, (0.7, 1.0)),
         ],
-        "ccd": [("Rz_zJ", False, (0.7, 1.0))],
+        "ccd": [("Rz_zJ", True, (0.7, 1.0))],
         "cmd": [
             ("K_ug", True, (0.7, 1.0)),
-            ("K_rz", False, (0.7, 1.0)),
-            ("K_JH", False, (0.7, 1.0)),
+            ("K_rz", True, (0.7, 1.0)),
+            ("K_JH", True, (0.7, 1.0)),
         ],
         "condc": [
             ("K_ur", False, (0.7, 1.0)),
@@ -180,11 +180,11 @@ SPACES_AT_Z = [
             ("H", True, (1.0, 1.5)),
             ("K", True, (1.0, 1.5)),
         ],
-        "ccd": [("Rz_zJ", False, (1.0, 1.5))],
+        "ccd": [("Rz_zJ", True, (1.0, 1.5))],
         "cmd": [
             ("K_ug", True, (1.0, 1.5)),
             ("K_rz", True, (1.0, 1.5)),
-            ("K_JH", False, (1.0, 1.5)),
+            ("K_JH", True, (1.0, 1.5)),
         ],
         "condc": [
             ("K_ur", False, (1.0, 1.5)),
@@ -209,11 +209,11 @@ SPACES_AT_Z = [
             ("H", True, (1.5, 2.0)),
             ("K", True, (1.5, 2.0)),
         ],
-        "ccd": [("ZJ_JH", False, (1.5, 2.0)), ("Ug_gr", True, (1.5, 2.0))],
+        "ccd": [("ZJ_JH", True, (1.5, 2.0)), ("Ug_gr", True, (1.5, 2.0))],
         "cmd": [
             ("K_ug", True, (1.5, 2.0)),
             ("K_gr", True, (1.5, 2.0)),
-            ("K_JH", False, (1.5, 2.0)),
+            ("K_JH", True, (1.5, 2.0)),
         ],
         "condc": [
             ("K_ur", False, (1.5, 2.0)),
