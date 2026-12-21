@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run413_linelum_ssperr
-model_nickname: run413_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run413_linelum_ssperr/diagnostic_plots/all
+model_drn: /Users/kumail/diffdir/fits/run415
+model_nickname: run415_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run415/diagnostic_plots/all
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -26,10 +26,10 @@ skip_epochs_gt: 40
 
 plot_sdss: False
 plot_feniks: False
-plot_hizels: True
+plot_hizels: False
 plot_minerva: False
 
-plot_all: False
+plot_all: True
 
 num_halos : 5000
 sky_area_degsq: 1
@@ -63,7 +63,7 @@ plots:
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
-  plot_halpha_lf: True
+  plot_halpha_lf: False
 
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: False
@@ -82,6 +82,7 @@ plots:
   plot_color_z: False
 
   plot_ssperr: False
+  plot_dust_atten: True
   
   plot_hod: False
   plot_mags: False
