@@ -2,7 +2,9 @@ from pathlib import Path
 
 import jax.numpy as jnp
 import pytest
-from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
+    DEFAULT_PARAM_COLLECTION,
+)
 from dsps.data_loaders import load_emline_info as lemi
 from dsps.data_loaders import retrieve_fake_fsps_data
 from dsps.data_loaders.defaults import TransmissionCurve

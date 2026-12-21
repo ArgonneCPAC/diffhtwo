@@ -1,7 +1,7 @@
 import jax.numpy as jnp
 import numpy as np
 from diffsky import diffndhist_lomem
-from diffsky.burstpop import freqburst_mono
+from diffsky.sed_models.ou26.burstpop import freqburst_mono
 
 from ..utils import weighted_percentiles
 from .gehrels_err import N_0, N_FLOOR

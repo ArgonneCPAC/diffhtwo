@@ -11,8 +11,8 @@ import numpy as np
 import yaml
 from diffsky.data_loaders.hacc_utils import lc_mock
 from diffsky.experimental.inference import fisher, hmc, utils
-from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
-from diffsky.param_utils.diffsky_param_wrapper_merging import (
+from diffsky.sed_models.ou26 import diffsky_param_wrapper_merging as dpwm
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
     check_param_collection_is_ok,
 )
 from diffsky.param_utils.load_calib_params import load_param_collection

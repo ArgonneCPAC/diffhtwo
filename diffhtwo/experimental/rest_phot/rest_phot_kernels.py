@@ -3,11 +3,11 @@
 from collections import namedtuple
 from functools import partial
 
-from diffsky.dustpop.tw_dust import DEFAULT_DUST_PARAMS
-from diffsky.experimental import mc_diffstarpop_wrappers as mcdw
-from diffsky.experimental.kernels import constants, mc_randoms
-from diffsky.experimental.kernels import ssp_weight_kernels as sspwk
-from diffsky.ssp_err_model import ssp_err_model
+from diffsky.sed_models.ou26.dustpop.tw_dust import DEFAULT_DUST_PARAMS
+from diffsky.sed_models.ou26 import mc_diffstarpop_wrappers as mcdw
+from diffsky.sed_models.ou26.kernels import constants, mc_randoms
+from diffsky.sed_models.ou26.kernels import ssp_weight_kernels as sspwk
+from diffsky.sed_models.ou26.ssp_err_model import ssp_err_model
 from diffstar import DEFAULT_DIFFSTAR_PARAMS
 from dsps.sfh.diffburst import DEFAULT_BURST_PARAMS
 from jax import jit as jjit

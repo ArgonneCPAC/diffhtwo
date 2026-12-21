@@ -1,4 +1,4 @@
-name: Test Pull Request into main with diffsky@main
+name: Test Pull Request into main with diffsky@linelum_ssperror
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
             scipy \
             python-build
           pip uninstall diffsky --yes
-          pip install --no-deps git+https://github.com/ArgonneCPAC/diffsky.git@main
+          pip install --no-deps git+https://github.com/ArgonneCPAC/diffsky.git@linelum_ssperror
           pip uninstall diffhalos --yes
           pip install --no-deps git+https://github.com/ArgonneCPAC/diffhalos.git@main
           pip uninstall DisCoWebS --yes

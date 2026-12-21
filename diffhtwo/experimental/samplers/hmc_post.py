@@ -2,7 +2,7 @@
 #  code adapted from Natalia Rodriguez's  ##
 ############################################
 from diffsky.experimental.inference import prior, utils
-from diffsky.param_utils import diffsky_param_wrapper_merging as dpwm
+from diffsky.sed_models.ou26 import diffsky_param_wrapper_merging as dpwm
 from jax import random as jran
 
 from ..loss_kernels.phot_loss import get_phot_loss_2d_multiz

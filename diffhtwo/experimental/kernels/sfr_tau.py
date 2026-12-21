@@ -1,5 +1,7 @@
 import numpy as np
-from diffsky.merging.merging_kernels import get_in_plus_ex_situ_ssp_weights
+from diffsky.sed_models.ou26.merging.merging_kernels import (
+    get_in_plus_ex_situ_ssp_weights,
+)
 from jax import jit as jjit
 from jax import numpy as jnp
 from jax import vmap

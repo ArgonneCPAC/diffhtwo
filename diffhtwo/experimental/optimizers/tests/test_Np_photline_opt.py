@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from diffsky.param_utils.diffsky_param_wrapper_merging import (
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
     DEFAULT_PARAM_COLLECTION,
     check_param_collection_is_ok,
 )

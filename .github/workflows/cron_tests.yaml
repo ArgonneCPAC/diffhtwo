@@ -12,7 +12,7 @@ on:
 
 jobs:
   tests:
-    name: pytest with diffsky@main
+    name: pytest with diffsky@linelum_ssperror
     runs-on: "ubuntu-latest"
     timeout-minutes: 120
 
@@ -46,7 +46,7 @@ jobs:
             scipy \
             python-build
           pip uninstall diffsky --yes
-          pip install --no-deps git+https://github.com/ArgonneCPAC/diffsky.git
+          pip install --no-deps git+https://github.com/ArgonneCPAC/diffsky.git@linelum_ssperror
           pip uninstall diffhalos --yes
           pip install --no-deps git+https://github.com/ArgonneCPAC/diffhalos.git@main
           pip uninstall DisCoWebS --yes

@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from diffsky.param_utils.diffsky_param_wrapper_merging import DEFAULT_PARAM_COLLECTION
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
+    DEFAULT_PARAM_COLLECTION,
+)
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 

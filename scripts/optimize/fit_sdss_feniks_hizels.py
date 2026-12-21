@@ -10,12 +10,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import yaml
 from diffsky.data_loaders.hacc_utils import lc_mock
-from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
-from diffsky.param_utils.diffsky_param_wrapper_merging import (
+from diffsky.sed_models.ou26.merging.merging_model import DEFAULT_MERGE_PARAMS
+from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
     check_param_collection_is_ok,
 )
-from diffsky.param_utils.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
-from diffsky.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
+from diffsky.sed_models.ou26.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
+from diffsky.sed_models.ou26.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
 from diffstar.diffstarpop.kernels.params.params_diffstarpopfits_mgash import (
     DiffstarPop_Params_Diffstarpopfits_mgash,
 )

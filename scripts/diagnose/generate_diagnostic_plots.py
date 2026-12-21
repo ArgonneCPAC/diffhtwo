@@ -7,11 +7,13 @@ import numpy as np
 import yaml
 
 # from diffsky.experimental.inference import utils
-from diffsky.merging.merging_model import DEFAULT_MERGE_PARAMS
+from diffsky.sed_models.ou26.merging.merging_model import DEFAULT_MERGE_PARAMS
 from diffsky.param_utils.load_calib_params import load_param_collection
-from diffsky.param_utils.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
-from diffsky.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
-from diffsky.ssp_err_model.diagnostics import plot_ssp_err_model as psspem
+from diffsky.sed_models.ou26.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
+from diffsky.sed_models.ou26.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
+from diffsky.sed_models.ou26.ssp_err_model.diagnostics import (
+    plot_ssp_err_model as psspem,
+)
 from diffstar.diffstarpop.kernels.params.params_diffstarpopfits_mgash import (
     DiffstarPop_Params_Diffstarpopfits_mgash,
 )
@@ -88,6 +90,7 @@ from diffhtwo.experimental.diagnostics.plot_satquench import (
     plot_satquench_model,
 )
 from diffhtwo.experimental.diagnostics.plot_sfms import plot_sfms_hexbin
+from diffhtwo.experimental.diagnostics.plot_smf import plot_smf
 
 # from diffhtwo.experimental.diagnostics.plot_smhm import (
 #     plot_smhm,
@@ -281,6 +284,33 @@ if __name__ == "__main__":
                     "fit",
                     fit_diagnostics_save_drn,
                     plt_show=False,
+                )
+
+            if cfg["plots"]["plot_ssperr"]:
+                print("Generating ssp error plot...")
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=0.2,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=0.2",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=0.7,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=0.7",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=1.0,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=1.0",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=1.5,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=1.5",
                 )
 
             # Plot feniks Avpop
@@ -824,6 +854,21 @@ if __name__ == "__main__":
                     tag="cmd",
                     plt_show=False,
                 )
+            if cfg["plots"]["plot_smf"]:
+                print("Generating SMF plot...")
+                plot_smf(
+                    ran_key,
+                    param_collection_fit,
+                    ssp_data_ha,
+                    sdss.filter_info.tcurves,
+                    num_halos,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    cfg["kzaidi26_uds_smfs_drn"],
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
 
         """
         Plot HiZELS
@@ -1249,18 +1294,6 @@ if __name__ == "__main__":
                         plt_show=False,
                     )
 
-                if cfg["plots"]["plot_ssperr"]:
-                    print(
-                        f"Generating FENIKS ssp error plot for {zbin+1}/{len(feniks_zbins)} z-bin..."
-                    )
-                    z_obs = np.median((z_min, z_max))
-                    psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
-                        ssp_err_params=param_collection_fit.ssperr_params,
-                        z_obs=z_obs,
-                        drn_out=fit_diagnostics_save_drn,
-                        model_nickname=feniks_label,
-                    )
-
                 if cfg["plots"]["plot_massive_cen_colors"]:
                     print(
                         f"Generating FENIKS massive central colors plot for {zbin+1}/{len(feniks_zbins)} z-bin..."
@@ -1523,18 +1556,6 @@ if __name__ == "__main__":
                         fit_diagnostics_save_drn,
                         num_halos=num_halos,
                         plt_show=False,
-                    )
-
-                if cfg["plots"]["plot_ssperr"]:
-                    print(
-                        f"Generating SDSS ssp error plot for {zbin+1}/{len(sdss_zbins)} z-bin..."
-                    )
-                    z_obs = np.median((z_min, z_max))
-                    psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
-                        ssp_err_params=param_collection_fit.ssperr_params,
-                        z_obs=z_obs,
-                        drn_out=fit_diagnostics_save_drn,
-                        model_nickname=sdss_label,
                     )
 
                 if cfg["plots"]["plot_massive_cen_colors"]:

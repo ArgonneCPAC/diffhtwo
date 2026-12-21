@@ -1,11 +1,13 @@
 """"""
 
 # flake8: noqa
-from diffsky.burstpop import calc_bursty_age_weights_from_diffburstpop_params
+from diffsky.sed_models.ou26.burstpop.diffqburstpop_mono import (
+    calc_bursty_age_weights_from_diffburstpop_params,
+)
 from diffsky.dustpop.avpop_flex import get_av_from_avpop_params_singlegal
-from diffsky.dustpop.deltapop import get_delta_from_deltapop_params
+from diffsky.sed_models.ou26.dustpop.deltapop import get_delta_from_deltapop_params
 from diffsky.dustpop.funopop_simple import get_funo_from_funopop_params
-from diffsky.dustpop.tw_dust import DustParams, calc_dust_frac_trans
+from diffsky.sed_models.ou26.dustpop.tw_dust import DustParams, calc_dust_frac_trans
 from diffstarpop import get_bounded_diffstarpop_params
 from diffstarpop.mc_diffstarpop import mc_diffstar_sfh_galpop
 from diffstarpop.param_utils import get_all_diffstarpop_u_params

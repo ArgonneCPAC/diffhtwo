@@ -199,6 +199,7 @@ def median_smhm_and_exsitu_frac(
     lgmp_min=10.0,
     lgmp_max=15.0,
     d_mh=0.15,
+    mc_merge=1,
 ):
     (
         lc_data,
@@ -216,7 +217,7 @@ def median_smhm_and_exsitu_frac(
         tcurves,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
-        mc_merge=1,
+        mc_merge=mc_merge,
     )
 
     logmp_bins = np.arange(lgmp_min, lgmp_max + d_mh, d_mh)
