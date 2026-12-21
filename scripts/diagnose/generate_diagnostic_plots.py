@@ -5,10 +5,10 @@ from pathlib import Path
 import jax.numpy as jnp
 import numpy as np
 import yaml
+from diffsky.param_utils.load_calib_params import load_param_collection
 
 # from diffsky.experimental.inference import utils
 from diffsky.sed_models.ou26.merging.merging_model import DEFAULT_MERGE_PARAMS
-from diffsky.param_utils.load_calib_params import load_param_collection
 from diffsky.sed_models.ou26.spspop_param_utils import DEFAULT_SPSPOP_PARAMS
 from diffsky.sed_models.ou26.ssp_err_model.defaults import ZERO_SSPERR_PARAMS
 from diffsky.sed_models.ou26.ssp_err_model.diagnostics import (
@@ -49,6 +49,9 @@ from diffhtwo.experimental.diagnostics.plot_contour import (
     plot_cc_or_cm_grid,
     plot_condccd_grid,
     plot_condccd_grid_raw,
+)
+from diffhtwo.experimental.diagnostics.plot_dust_atten import (
+    plot_dust_atten_vs_wavelength,
 )
 from diffhtwo.experimental.diagnostics.plot_ex_situ_frac import plot_ex_situ_frac_z0
 from diffhtwo.experimental.diagnostics.plot_fq import plot_fq
@@ -312,6 +315,17 @@ if __name__ == "__main__":
                     drn_out=fit_diagnostics_save_drn,
                     model_nickname="z=1.5",
                 )
+
+            if cfg["plots"]["plot_dust_atten"]:
+                print("Generating dust attenuation plot...")
+                dustpop_params = param_collection_fit.spspop_params.dustpop_params
+                for z_obs in (0.2, 0.7, 1.0, 1.5):
+                    plot_dust_atten_vs_wavelength(
+                        dustpop_params=dustpop_params,
+                        z_obs=z_obs,
+                        drn_out=fit_diagnostics_save_drn,
+                        model_nickname=f"z={z_obs}",
+                    )
 
             # Plot feniks Avpop
             if cfg["plots"]["plot_avpop"]:
