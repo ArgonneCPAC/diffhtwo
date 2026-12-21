@@ -1,11 +1,11 @@
 import jax.numpy as jnp
-from diffsky.sed_models.ou26.merging import compute_x_tot_from_x_in_situ, merging_model
 from diffsky.sed_models.ou26.kernels import (
     mc_randoms,
     phot_kernels,
     phot_kernels_in_situ,
 )
 from diffsky.sed_models.ou26.kernels import ssp_weight_kernels as sspwk
+from diffsky.sed_models.ou26.merging import compute_x_tot_from_x_in_situ, merging_model
 from diffsky.sed_models.ou26.ssp_err_model import ssp_err_model
 from diffstar.defaults import FB
 from dsps.cosmology import DEFAULT_COSMOLOGY
