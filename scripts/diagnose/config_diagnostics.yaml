@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run415
-model_nickname: run415_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run415/diagnostic_plots/all
+model_drn: /Users/kumail/diffdir/fits/run417
+model_nickname: run417_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run417/diagnostic_plots/all
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -21,12 +21,12 @@ q_funcs_drn: /Users/kumail/diffdir/q_funcs
 bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf
 kzaidi26_uds_smfs_drn: /Users/kumail/FENIKS/SMFs_w_Mostercv/DenseBasis/uds_kzaidi
 
-skip_epochs_lt: 4
+skip_epochs_lt: 5
 skip_epochs_gt: 40
 
 plot_sdss: False
 plot_feniks: False
-plot_hizels: False
+plot_hizels: True
 plot_minerva: False
 
 plot_all: True
@@ -47,7 +47,7 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: False
+  plot_app_mag_funcs: True
   plot_app_mag_pulls: False
 
   plot_exsitu_frac_z0: False
@@ -60,10 +60,11 @@ plots:
   plot_uv_mstar: False
   plot_uvlf: False
   plot_uv_scatter: False
+  plot_uv_scatter_steps: False
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
-  plot_halpha_lf: False
+  plot_halpha_lf: True
 
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: False
@@ -81,8 +82,8 @@ plots:
   plot_mag_z: False
   plot_color_z: False
 
-  plot_ssperr: False
-  plot_dust_atten: True
+  plot_ssperr: True
+  plot_dust_atten: False
   
   plot_hod: False
   plot_mags: False

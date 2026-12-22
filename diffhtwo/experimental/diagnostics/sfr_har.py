@@ -1,7 +1,7 @@
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
-from diffmah import mah_halopop
+from diffmah.diffmah_kernels import _dmhdt_kern_scalar
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
 from diffsky.sed_models.ou26.lc_phot import mc_lc_phot
 from jax import random as jran
@@ -14,20 +14,13 @@ cmap = make_cmap()
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
 
-interp_vmap = vmap(jnp.interp, in_axes=(0, None, 0))
+dmhdt_vmap = vmap(_dmhdt_kern_scalar, in_axes=(0, 0, None))
 
 
 def get_dmhdt_obs(lc_data):
-    mah_params = lc_data.mah_params
-    tarr = lc_data.t_table
-    lgt0 = jnp.log10(tarr[-1])
-
-    dmhdt, log_mah = mah_halopop(mah_params, tarr, lgt0)
-
-    t_obs = lc_data.t_obs
-    dmhdt_obs = interp_vmap(t_obs, tarr, dmhdt)
-
-    return dmhdt_obs
+    """Halo accretion rate in Msun/yr at t_obs, zero for halos past t_peak"""
+    lgt0 = jnp.log10(lc_data.t_table[-1])
+    return dmhdt_vmap(lc_data.mah_params, lc_data.t_obs, lgt0)
 
 
 def plot_sfr_har(

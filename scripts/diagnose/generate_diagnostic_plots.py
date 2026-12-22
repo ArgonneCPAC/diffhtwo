@@ -109,6 +109,7 @@ from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_pdf_burst_baselines,
     plot_uv_scatter_mhalo,
 )
+from diffhtwo.experimental.diagnostics.plot_uv_scatter import plot_uv_scatter_terms
 from diffhtwo.experimental.diagnostics.plot_uvlf import plot_uvlf
 from diffhtwo.experimental.kernels.uv_luminosity import append_uv_luminosity_to_ssp_data
 
@@ -493,6 +494,49 @@ if __name__ == "__main__":
                     lgmp_max=12.5,
                     plt_show=False,
                 )
+
+            if cfg["plots"]["plot_uv_scatter_steps"]:
+                print("Generating UV scatter plots...")
+                plot_uv_scatter_terms(
+                    ran_key,
+                    param_collection_fit,
+                    0.5,
+                    1.0,
+                    ssp_data_uv,
+                    line_wave_table_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos * 2,
+                    plt_show=False,
+                )
+                plot_uv_scatter_terms(
+                    ran_key,
+                    param_collection_fit,
+                    2.0,
+                    3.0,
+                    ssp_data_uv,
+                    line_wave_table_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos * 2,
+                    plt_show=False,
+                )
+                plot_uv_scatter_terms(
+                    ran_key,
+                    param_collection_fit,
+                    4.0,
+                    6.0,
+                    ssp_data_uv,
+                    line_wave_table_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos * 2,
+                    plt_show=False,
+                )
+
             if cfg["plots"]["plot_ha_uv_lf"]:
                 print("Generating Ha and UV LFs...")
                 plot_ha_uv_lf(
