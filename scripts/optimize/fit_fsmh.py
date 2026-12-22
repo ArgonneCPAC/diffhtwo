@@ -47,16 +47,16 @@ def plot_loss(
 ):
     fig, ax = plt.subplots(1, 5, figsize=(7.1, 2.5), constrained_layout=True)
     ax[0].scatter(*zip(*initial_pts), s=50, c="k")
-    ax[0].plot(steps, loss, c="k", label="total")
+    ax[0].plot(steps, loss, c="k")
+    ax[0].set_title("total", fontsize=9)
     for a, y, c, lab in zip(
         ax[1:],
         (loss_sdss, loss_feniks, loss_minerva, loss_hizels),
         ("#0a7a80", "#c87820", "#DA291C", "#6a3d9a"),
         ("sdss", "feniks", "minerva", "hizels"),
     ):
-        a.plot(steps, y, c=c, linestyle="--", alpha=0.7, label=lab)
-    for a in ax:
-        a.legend()
+        a.plot(steps, y, c=c, linestyle="--", alpha=0.7)
+        a.set_title(lab, fontsize=9, color=c)
     fig.supylabel(r"$-\log\mathcal{L}$")
     fig.supxlabel("steps")
     fig.savefig(path)
