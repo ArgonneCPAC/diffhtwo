@@ -36,5 +36,10 @@ minerva:
   num_halos: 100
   apply_igm: True
 
+hizels:
+  num_halos: 100
+  logHa_flux_limit: -15.9
+  logLHa_halo_limit: 40.0
+
 lgmp_min: 11.0
 lgmp_max: 15.0

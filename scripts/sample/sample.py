@@ -11,16 +11,21 @@ import numpy as np
 import yaml
 from diffsky.data_loaders.hacc_utils import lc_mock
 from diffsky.experimental.inference import fisher, hmc, utils
+from diffsky.param_utils.load_calib_params import load_param_collection
 from diffsky.sed_models.ou26 import diffsky_param_wrapper_merging as dpwm
 from diffsky.sed_models.ou26.diffsky_param_wrapper_merging import (
     check_param_collection_is_ok,
 )
-from diffsky.param_utils.load_calib_params import load_param_collection
 from dsps import load_ssp_templates
 from dsps.data_loaders import load_emline_info as lemi
 from jax import random as jran
 
-from diffhtwo.experimental.data_loaders import load_feniks, load_minerva, load_sdss
+from diffhtwo.experimental.data_loaders import (
+    load_feniks,
+    load_hizels,
+    load_minerva,
+    load_sdss,
+)
 from diffhtwo.experimental.samplers import hmc_post
 from diffhtwo.experimental.samplers.lc_var import attach_f_seed
 
@@ -54,8 +59,8 @@ if __name__ == "__main__":
         yaml.safe_dump(cfg, f, sort_keys=False)
 
     # keys
-    sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(
-        jran.key(cfg["halo_seed"]), 3
+    sdss_lc_key, feniks_lc_key, minerva_lc_key, hizels_lc_key = jran.split(
+        jran.key(cfg["halo_seed"]), 4
     )
     fisher_key, warmup_key, sampler_key, init_key, lik_key = jran.split(
         jran.key(cfg["ran_seed"]), 5
@@ -96,6 +101,20 @@ if __name__ == "__main__":
         lgmp_min=cfg["lgmp_min"],
         lgmp_max=cfg["lgmp_max"],
         apply_igm=cfg["minerva"]["apply_igm"],
+    )
+
+    # load hizels data
+    hizels_fitting_data = load_hizels.get_hizels_data(
+        hizels_drn,
+        hizels_lc_key,
+        ssp_data,
+        feniks_fitting_data.filter_info.tcurves,
+        halpha_wave_aa,
+        logflux_limit=cfg["hizels"]["logHa_flux_limit"],
+        logLHa_halo_limit=cfg["hizels"]["logLHa_halo_limit"],
+        num_halos=cfg["hizels"]["num_halos"],
+        lgmp_min=cfg["lgmp_min"],
+        lgmp_max=cfg["lgmp_max"],
     )
 
     # attach lightcone-to-lightcone variance
@@ -157,6 +176,7 @@ if __name__ == "__main__":
             sdss_fitting_data=sdss_fitting_data,
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
+            hizels_fitting_data=hizels_fitting_data,
             lik_key=lik_key,
         )
         imm = res.covariance_matrix
@@ -222,6 +242,7 @@ if __name__ == "__main__":
             sdss_fitting_data=sdss_fitting_data,
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
+            hizels_fitting_data=hizels_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
@@ -243,6 +264,7 @@ if __name__ == "__main__":
             sdss_fitting_data=sdss_fitting_data,
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
+            hizels_fitting_data=hizels_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )

@@ -5,7 +5,11 @@ from diffsky.experimental.inference import prior, utils
 from diffsky.sed_models.ou26 import diffsky_param_wrapper_merging as dpwm
 from jax import random as jran
 
+from ..loss_kernels.emline_loss import get_emline_loss_multi_line_multi_z
 from ..loss_kernels.phot_loss import get_phot_loss_2d_multiz
+
+# same as w_hizels in fit_fsmh
+W_HIZELS = 100.0
 
 
 def loglikelihood_from_param_coll(
@@ -13,9 +17,12 @@ def loglikelihood_from_param_coll(
     sdss_fitting_data,
     feniks_fitting_data,
     minerva_fitting_data,
+    hizels_fitting_data,
     lik_key,
 ):
-    sdss_sed_key, feniks_sed_key, minerva_sed_key = jran.split(lik_key, 3)
+    sdss_sed_key, feniks_sed_key, minerva_sed_key, hizels_sed_key = jran.split(
+        lik_key, 4
+    )
 
     sdss_loglik = -1 * get_phot_loss_2d_multiz(
         sdss_sed_key,
@@ -38,7 +45,13 @@ def loglikelihood_from_param_coll(
         minerva_fitting_data.filter_info.mag_thresh,
     )
 
-    return sdss_loglik + feniks_loglik + minerva_loglik
+    hizels_loglik = -1 * get_emline_loss_multi_line_multi_z(
+        hizels_sed_key,
+        param_coll,
+        hizels_fitting_data,
+    )
+
+    return sdss_loglik + feniks_loglik + minerva_loglik + W_HIZELS * hizels_loglik
 
 
 def flat_loglikelihood_fn(
@@ -47,6 +60,7 @@ def flat_loglikelihood_fn(
     sdss_fitting_data,
     feniks_fitting_data,
     minerva_fitting_data,
+    hizels_fitting_data,
     lik_key,
 ):
     # \theta* from \theta-*_var
@@ -61,6 +75,7 @@ def flat_loglikelihood_fn(
         sdss_fitting_data,
         feniks_fitting_data,
         minerva_fitting_data,
+        hizels_fitting_data,
         lik_key,
     )
 
@@ -71,6 +86,7 @@ def flat_logposterior_fn(
     sdss_fitting_data,
     feniks_fitting_data,
     minerva_fitting_data,
+    hizels_fitting_data,
     var_flat_idx,
     lik_key,
 ):
@@ -80,6 +96,7 @@ def flat_logposterior_fn(
         sdss_fitting_data,
         feniks_fitting_data,
         minerva_fitting_data,
+        hizels_fitting_data,
         lik_key,
     )
 
