@@ -51,7 +51,7 @@ if __name__ == "__main__":
         cfg["base_path"]
         + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
     )
-    out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/halo{cfg["halo_seed"]}/'
+    out_drn = f'{cfg["base_path"]}/inference/{cfg["run_label"]}/'
     fits_drn = f'{cfg["base_path"]}/fits/{cfg["run_label"]}'
 
     os.makedirs(out_drn, exist_ok=True)
@@ -167,6 +167,7 @@ if __name__ == "__main__":
         print(f"loaded precomputed IMM from {imm_path}")
     else:
         print(f"computing IMM {imm_path}")
+        jax.clear_caches()
         res = fisher.compute_fisher_matrix(
             var_uparam_flat,
             hmc_post.flat_loglikelihood_fn,

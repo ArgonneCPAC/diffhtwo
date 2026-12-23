@@ -65,12 +65,13 @@ def plot_halpha_mstar(
 
     unmerged = phot_data.p_merge < 0.5
 
-    fig, ax = plt.subplots(
-        1,
-        n_z_bins,
-        figsize=(7.1, 2.3),
+    fig, axes = plt.subplots(
+        2,
+        4,
+        figsize=(7.1, 4.1),
         constrained_layout=True,
     )
+    ax = axes.ravel()
     labelsize = 9
     fontsize = 10
 

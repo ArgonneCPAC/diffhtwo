@@ -61,7 +61,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument(
         "--positions",
-        default=f"{BASE_PATH}/inference/{RUN_LABEL}/halo{HALO_SEED}/{RUN_LABEL}_{RUN_TYPE}.npz",
+        default=f"{BASE_PATH}/inference/{RUN_LABEL}/{RUN_LABEL}_{RUN_TYPE}.npz",
     )
     p.add_argument("--n_draws", type=int, default=10)
     p.add_argument("--batch_size", type=int, default=1)
