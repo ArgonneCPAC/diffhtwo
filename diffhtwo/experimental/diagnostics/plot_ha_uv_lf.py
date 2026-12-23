@@ -138,7 +138,7 @@ def load_lowz_uvlf(fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOG
 
     lfs = []
     for z_min, z_max, columns in _iter_zbins(data[is_clean]):
-        M_uv, lgphi, err_lo, err_hi, _ = columns
+        M_uv, lgphi, err_lo, err_hi, *_ = columns
         dlgL, dlgphi = lit_cosmology_shifts(z_min, z_max, cosmo_params, lit_cosmo)
         phi, phi_err = _dex_to_linear(lgphi + dlgphi, err_lo, err_hi)
         lfs.append(LitLF(z_min, z_max, M_uv - 2.5 * dlgL, phi, phi_err))
@@ -440,7 +440,11 @@ def compute_uv_lf(uv_gals, z_min, z_max, sky_area_degsq, bin_edges):
 
 def load_uv_panels(moutard20_drn, uvcandels_drn, bouwens21_drn):
     """Panels of the UV LF figure, as two lists: UV_LOWZ_BINS and UV_HIGHZ_BINS."""
-    moutard20_lfs = load_lowz_uvlf(f"{moutard20_drn}/moutard20_fuv_lf_observed.txt")
+    moutard20_lfs = [
+        lf
+        for fname in sorted(Path(moutard20_drn).glob("FUV_LF_z*.dat"))
+        for lf in load_lowz_uvlf(fname)
+    ]
     sun24_lfs = load_lowz_uvlf(
         f"{uvcandels_drn}/uvcandels_uvlf_z0.8.txt", lit_cosmo=SUN24_COSMOLOGY
     )
