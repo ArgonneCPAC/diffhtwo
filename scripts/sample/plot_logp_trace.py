@@ -14,7 +14,15 @@ from dsps.data_loaders import load_emline_info as lemi
 from jax import random as jran
 from jax.flatten_util import ravel_pytree
 
-from diffhtwo.experimental.data_loaders import load_feniks, load_minerva, load_sdss
+from diffhtwo.experimental.data_loaders import (
+    load_feniks,
+    load_hizels,
+    load_minerva,
+    load_sdss,
+)
+from diffhtwo.experimental.loss_kernels.emline_loss import (
+    _loss_emline_kern_multi_line_multi_z,
+)
 from diffhtwo.experimental.loss_kernels.phot_loss import _loss_phot_kern_2d_multiz
 from diffhtwo.experimental.param_utils import get_u_theta_from_param_collection
 from diffhtwo.experimental.samplers import hmc_post
@@ -37,6 +45,9 @@ SDSS_NUM_HALOS = 500
 FENIKS_NUM_HALOS = 500
 MINERVA_NUM_HALOS = 500
 MINERVA_APPLY_IGM = True
+HIZELS_NUM_HALOS = 500
+HIZELS_LOGHA_FLUX_LIMIT = -15.9
+HIZELS_LOGLHA_HALO_LIMIT = 40.0
 
 VAR_UPARAMS_LIST = [
     "u_mean_ulgm_mseq_ytp",
@@ -50,7 +61,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument(
         "--positions",
-        default=f"{BASE_PATH}/inference/{RUN_LABEL}/halo{HALO_SEED}/{RUN_LABEL}_{RUN_TYPE}.npz",
+        default=f"{BASE_PATH}/inference/{RUN_LABEL}/{RUN_LABEL}_{RUN_TYPE}.npz",
     )
     p.add_argument("--n_draws", type=int, default=10)
     p.add_argument("--batch_size", type=int, default=1)
@@ -58,11 +69,14 @@ if __name__ == "__main__":
 
     pos_path = Path(args.positions)
 
-    sdss_lc_key, feniks_lc_key, minerva_lc_key = jran.split(jran.key(HALO_SEED), 3)
+    sdss_lc_key, feniks_lc_key, minerva_lc_key, hizels_lc_key = jran.split(
+        jran.key(HALO_SEED), 4
+    )
     *_, lik_key = jran.split(jran.key(RAN_SEED), 5)
 
     ssp_data = load_ssp_templates(fn=SSP_FILE)
     ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
+    halpha_wave_aa = ssp_data.ssp_emline_wave[0]
 
     kw = dict(lgmp_min=LGMP_MIN, lgmp_max=LGMP_MAX)
     sdss_fitting_data = load_sdss.get_sdss_fitting_data(
@@ -77,6 +91,17 @@ if __name__ == "__main__":
         ssp_data,
         num_halos=MINERVA_NUM_HALOS,
         apply_igm=MINERVA_APPLY_IGM,
+        **kw,
+    )
+    hizels_fitting_data = load_hizels.get_hizels_data(
+        Path(BASE_PATH) / "hizels",
+        hizels_lc_key,
+        ssp_data,
+        feniks_fitting_data.filter_info.tcurves,
+        halpha_wave_aa,
+        logflux_limit=HIZELS_LOGHA_FLUX_LIMIT,
+        logLHa_halo_limit=HIZELS_LOGLHA_HALO_LIMIT,
+        num_halos=HIZELS_NUM_HALOS,
         **kw,
     )
 
@@ -97,6 +122,7 @@ if __name__ == "__main__":
             sdss_fitting_data=sdss_fitting_data,
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
+            hizels_fitting_data=hizels_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
@@ -136,12 +162,16 @@ if __name__ == "__main__":
         uparam_coll = utils.get_uparam_coll_from_var_uparam_flat(x, uparam_flat)
         param_coll = prior.f(*uparam_coll)
         u_theta = get_u_theta_from_param_collection(param_coll)
-        keys = jran.split(lik_key, 3)
+        *phot_keys, hizels_key = jran.split(lik_key, 4)
         loglik = -sum(
             _loss_phot_kern_2d_multiz(u_theta, k, data)
             for k, data in zip(
-                keys, [sdss_fitting_data, feniks_fitting_data, minerva_fitting_data]
+                phot_keys,
+                [sdss_fitting_data, feniks_fitting_data, minerva_fitting_data],
             )
+        )
+        loglik -= hmc_post.W_HIZELS * _loss_emline_kern_multi_line_multi_z(
+            u_theta, hizels_key, hizels_fitting_data
         )
         param_flat, _ = ravel_pytree(param_coll)
         lg_dist = jnp.sum(

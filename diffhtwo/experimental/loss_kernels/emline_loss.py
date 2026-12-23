@@ -99,26 +99,29 @@ def _loss_emline_kern(
 
 
 @jjit
+def get_emline_loss_multi_line_multi_z(ran_key, param_collection, fitting_data):
+    emline_loss = 0.0
+    for line in range(len(fitting_data.lg_Lbin_edges)):
+        for z in range(len(fitting_data.lg_Lbin_edges[line])):
+            emline_loss += get_emline_loss(
+                ran_key,
+                fitting_data.line_wave_aa[line],
+                fitting_data.lg_Lbin_edges[line][z],
+                fitting_data.N_data[line][z],
+                fitting_data.vol_Mpc3_data[line][z],
+                fitting_data.lc_data[line][z],
+                param_collection,
+            )
+    return emline_loss
+
+
+@jjit
 def _loss_emline_kern_multi_line_multi_z(
     u_theta,
     ran_key,
     fitting_data_multi_line_multi_z,
 ):
-    emline_loss_multi_line_multi_z = 0.0
-
-    n_line = len(fitting_data_multi_line_multi_z.lg_Lbin_edges)
-    for line in range(0, n_line):
-        n_z = len(fitting_data_multi_line_multi_z.lg_Lbin_edges[line])
-        for z in range(0, n_z):
-            emline_loss_args_z = (
-                u_theta,
-                ran_key,
-                fitting_data_multi_line_multi_z.line_wave_aa[line],
-                fitting_data_multi_line_multi_z.lg_Lbin_edges[line][z],
-                fitting_data_multi_line_multi_z.N_data[line][z],
-                fitting_data_multi_line_multi_z.vol_Mpc3_data[line][z],
-                fitting_data_multi_line_multi_z.lc_data[line][z],
-            )
-            emline_loss_multi_line_multi_z += _loss_emline_kern(*emline_loss_args_z)
-
-    return emline_loss_multi_line_multi_z
+    param_collection = get_param_collection_from_u_theta(u_theta)
+    return get_emline_loss_multi_line_multi_z(
+        ran_key, param_collection, fitting_data_multi_line_multi_z
+    )

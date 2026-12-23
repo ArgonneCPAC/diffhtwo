@@ -1,6 +1,6 @@
-model_drn: /Users/kumail/diffdir/fits/run415
-model_nickname: run415_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run415/diagnostic_plots/all
+model_drn: /Users/kumail/diffdir/fits/run417
+model_nickname: run417_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run417/diagnostic_plots/all
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -19,9 +19,13 @@ fq_drn: /Users/kumail/diffdir/fq_lit
 um_fq_drn: /Users/kumail/umachine-dr1/data/qfs
 q_funcs_drn: /Users/kumail/diffdir/q_funcs
 bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf
+martis26_drn: /Users/kumail/diffdir/martis26_half
+covelopaz25_drn: /Users/kumail/diffdir/covelopaz25_half
+moutard20_drn: /Users/kumail/diffdir/moutard20_uvlf
+uvcandels_drn: /Users/kumail/diffdir/uvcandels_uvlf
 kzaidi26_uds_smfs_drn: /Users/kumail/FENIKS/SMFs_w_Mostercv/DenseBasis/uds_kzaidi
 
-skip_epochs_lt: 4
+skip_epochs_lt: 5
 skip_epochs_gt: 40
 
 plot_sdss: False
@@ -60,6 +64,7 @@ plots:
   plot_uv_mstar: False
   plot_uvlf: False
   plot_uv_scatter: False
+  plot_uv_scatter_steps: False
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
@@ -73,16 +78,16 @@ plots:
   plot_fburst_ha_uv: False
   
   plot_smhm: False
-  plot_sfms: False
+  plot_sfms: True
   plot_fq: False
-  plot_q_func: False
+  plot_q_func: True
   plot_smf: False
 
   plot_mag_z: False
   plot_color_z: False
 
   plot_ssperr: False
-  plot_dust_atten: True
+  plot_dust_atten: False
   
   plot_hod: False
   plot_mags: False
