@@ -246,13 +246,14 @@ def plot_uvlf_moutard(
     lw = 2
 
     ylim = (-6.0, 0.5)
-    xlim = (-16, -23.5)
+    xlim = (-16, -22.5)
 
     n_z_bins = len(uv_data)
-    offsets_z = 0.4 * np.arange(n_z_bins)
+    shift_dex = 0.4
+    offsets_z = shift_dex * np.arange(n_z_bins)
     colors = minerva_colors(n_z_bins)
 
-    bin_edges = np.arange(-24, -15, bin_width)
+    bin_edges = np.arange(-23, -15, bin_width)
     bin_centers = 0.5 * (bin_edges[1:] + bin_edges[:-1])
 
     fig, (ax_A, ax) = plt.subplots(
@@ -364,7 +365,7 @@ def plot_uvlf_moutard(
             width=0.8,
             labelsize=10,
         )
-    ax_A.set_ylim(0, 4)
+    ax_A.set_ylim(0, 3)
     ax_A.set_ylabel(r"A$_{UV}$ [mag]", fontsize=12)
 
     handles_z, labels_z = ax.get_legend_handles_labels()
@@ -404,8 +405,25 @@ def plot_uvlf_moutard(
         fontsize=9,
     )
 
+    ax.annotate(
+        "",
+        xy=(0.93, 0.94),
+        xytext=(0.93, 0.8),
+        xycoords="axes fraction",
+        arrowprops=dict(arrowstyle="->", lw=0.75, color="k"),
+    )
+    ax.text(
+        0.89,
+        0.87,
+        f"shifted by\n{shift_dex} dex per z-bin",
+        transform=ax.transAxes,
+        ha="right",
+        va="center",
+        fontsize=9,
+    )
+
     ax.set_xlabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=14)
-    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$ mag$^{-1}$]) + offset", fontsize=14)
+    ax.set_ylabel("log$_{10}($\u03d5 [Mpc$^{-3}$ mag$^{-1}$])", fontsize=14)
 
     fig.savefig(
         savedir + "/" + run_label + "_uvlf_moutard" + ".png",
