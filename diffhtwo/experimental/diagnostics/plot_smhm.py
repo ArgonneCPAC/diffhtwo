@@ -45,20 +45,20 @@ def plot_smhm_samples(
     plt_show=True,
 ):
     param_collection_list = utils.unpack_nested_samples(param_collection_samples)
-    param_collection_list = random.sample(param_collection_list, 10)
+    param_collection_list = random.sample(param_collection_list, 2)
 
     n_z_bins = len(zbins)
     fig_width = 7.1
     fig_height = 4.2
-    fig, ax = plt.subplots(
-        1,
-        len(zbins),
+    fig, axes = plt.subplots(
+        2,
+        4,
         figsize=(fig_width, fig_height),
         constrained_layout=True,
         gridspec_kw={"wspace": 0},
         squeeze=False,
     )
-    ax = ax[0]
+    ax = axes.ravel()
 
     for zbin in range(n_z_bins):
         z_min = zbins[zbin][0]
@@ -107,6 +107,7 @@ def plot_smhm_samples(
             # ls=":",
         )
 
+        logsm_samples, ex_situ_frac_samples = [], []
         for pc in param_collection_list:
             (
                 logmp_bin_centers,
@@ -127,26 +128,28 @@ def plot_smhm_samples(
                 lgmp_min=lgmp_min,
                 lgmp_max=lgmp_max,
             )
+            logsm_samples.append(logsm_obs_weighted_median)
+            ex_situ_frac_samples.append(ex_situ_frac_median)
 
-            # cen+sat
-            ax[zbin].plot(
-                logmp_bin_centers,
-                logsm_obs_weighted_median,
-                # label="cen+sat post-merging",
-                color="#000000",
-                lw=0.25,
-                alpha=0.5,
-            )
+        # cen+sat
+        ax[zbin].fill_between(
+            logmp_bin_centers,
+            np.percentile(logsm_samples, 16, axis=0),
+            np.percentile(logsm_samples, 84, axis=0),
+            color="#000000",
+            lw=0,
+            alpha=0.12,
+        )
 
-            # ex-situ frac
-            ax_ex_situ_frac.plot(
-                logmp_bin_centers,
-                ex_situ_frac_median,
-                color=ex_situ_frac_color,  # C8102E",
-                lw=0.25,
-                alpha=0.5,
-                # ls=":",
-            )
+        # ex-situ frac
+        ax_ex_situ_frac.fill_between(
+            logmp_bin_centers,
+            np.percentile(ex_situ_frac_samples, 16, axis=0),
+            np.percentile(ex_situ_frac_samples, 84, axis=0),
+            color=ex_situ_frac_color,
+            lw=0,
+            alpha=0.12,
+        )
         ax_ex_situ_frac.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
 
         ax[zbin].set_xlim(lgmp_min, lgmp_max)

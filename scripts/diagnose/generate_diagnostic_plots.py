@@ -94,13 +94,13 @@ from diffhtwo.experimental.diagnostics.plot_satquench import (
 )
 from diffhtwo.experimental.diagnostics.plot_sfms import plot_sfms_hexbin
 from diffhtwo.experimental.diagnostics.plot_smf import plot_smf
-
-# from diffhtwo.experimental.diagnostics.plot_smhm import (
-#     plot_smhm,
-#     plot_smhm_cen_sat,
-#     plot_smhm_hexbin,
-#     plot_smhm_ratio_cen_sat,
-# )
+from diffhtwo.experimental.diagnostics.plot_smhm import (
+    plot_smhm,
+    plot_smhm_cen_sat,
+    plot_smhm_hexbin,
+    plot_smhm_ratio_cen_sat,
+    plot_smhm_samples,
+)
 from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_mhalo_density,
     plot_uv_mhalo_mc,
@@ -167,6 +167,11 @@ if __name__ == "__main__":
     for model_nickname in model_nicknames:
         pf = f"{cfg['model_drn']}/diffsky_{model_nickname}_param_collection.hdf5"
         param_collection_fit = load_param_collection(pf)
+
+        samples_pf = f"{cfg['inference_drn']}/diffsky_{model_nickname}_fisher_param_collection.hdf5"
+        param_collection_samples = (
+            load_param_collection(samples_pf) if os.path.exists(samples_pf) else None
+        )
 
         if cfg["defaults"]["diffstarpop"]:
             param_collection_fit = param_collection_fit._replace(
@@ -236,10 +241,66 @@ if __name__ == "__main__":
         sdss_d_mag_2d = 0.1
         minerva_d_mag_2d = 0.3
 
+        feniks_spaces_at_z = [
+            {
+                "z": (0.2, 0.4),
+                "md": [
+                    ("u", True, (0.2, 0.4)),
+                    ("g", True, (0.2, 0.4)),
+                    ("r", True, (0.2, 0.4)),
+                    ("i", True, (0.2, 0.4)),
+                    ("z", True, (0.2, 0.4)),
+                    ("J", True, (0.2, 0.4)),
+                    ("H", True, (0.2, 0.4)),
+                    ("K", True, (0.2, 0.4)),
+                ],
+            },
+            {
+                "z": (0.4, 0.7),
+                "md": [
+                    ("u", True, (0.4, 0.7)),
+                    ("g", True, (0.4, 0.7)),
+                    ("r", True, (0.4, 0.7)),
+                    ("i", True, (0.4, 0.7)),
+                    ("z", True, (0.4, 0.7)),
+                    ("J", True, (0.4, 0.7)),
+                    ("H", True, (0.4, 0.7)),
+                    ("K", True, (0.4, 0.7)),
+                ],
+            },
+            {
+                "z": (0.7, 1.0),
+                "md": [
+                    ("u", True, (0.7, 1.0)),
+                    ("g", True, (0.7, 1.0)),
+                    ("r", True, (0.7, 1.0)),
+                    ("i", True, (0.7, 1.0)),
+                    ("z", True, (0.7, 1.0)),
+                    ("J", True, (0.7, 1.0)),
+                    ("H", True, (0.7, 1.0)),
+                    ("K", True, (0.7, 1.0)),
+                ],
+            },
+            {
+                "z": (1.0, 2.0),
+                "md": [
+                    ("u", True, (1.0, 2.0)),
+                    ("g", True, (1.0, 2.0)),
+                    ("r", True, (1.0, 2.0)),
+                    ("i", True, (1.0, 2.0)),
+                    ("z", True, (1.0, 2.0)),
+                    ("J", True, (1.0, 2.0)),
+                    ("H", True, (1.0, 2.0)),
+                    ("K", True, (1.0, 2.0)),
+                ],
+            },
+        ]
+
         feniks = load_feniks.get_feniks_data(
             feniks_drn,
             ran_key,
             ssp_data_ha,
+            spaces_at_z=feniks_spaces_at_z,
             d_mag_1d=feniks_d_mag_1d,
             d_mag_2d=feniks_d_mag_2d,
             num_halos=num_halos,
@@ -267,10 +328,89 @@ if __name__ == "__main__":
             ]
         )
 
+        minerva_spaces_at_z = [
+            {
+                "z": (1.0, 2.0),
+                "md": [
+                    ("F435w", True, (1.0, 2.0)),
+                    ("F606w", True, (1.0, 2.0)),
+                    ("F814w", True, (1.0, 2.0)),
+                    ("F090w", True, (1.0, 2.0)),
+                    ("F115w", True, (1.0, 2.0)),
+                    ("F150w", True, (1.0, 2.0)),
+                    ("F200w", True, (1.0, 2.0)),
+                    ("F277w", True, (1.0, 2.0)),
+                    ("F356w", True, (1.0, 2.0)),
+                    ("F444w", True, (1.0, 2.0)),
+                ],
+            },
+            {
+                "z": (2.0, 3.0),
+                "md": [
+                    ("F435w", False, (2.0, 3.0)),
+                    ("F606w", True, (2.0, 3.0)),
+                    ("F814w", True, (2.0, 3.0)),
+                    ("F090w", True, (2.0, 3.0)),
+                    ("F115w", True, (2.0, 3.0)),
+                    ("F150w", True, (2.0, 3.0)),
+                    ("F200w", True, (2.0, 3.0)),
+                    ("F277w", True, (2.0, 3.0)),
+                    ("F356w", True, (2.0, 3.0)),
+                    ("F444w", True, (2.0, 3.0)),
+                ],
+            },
+            {
+                "z": (3.0, 4.0),
+                "md": [
+                    ("F435w", False, (3.0, 4.0)),
+                    ("F606w", False, (3.0, 4.0)),
+                    ("F814w", True, (3.0, 4.0)),
+                    ("F090w", True, (3.0, 4.0)),
+                    ("F115w", True, (3.0, 4.0)),
+                    ("F150w", True, (3.0, 4.0)),
+                    ("F200w", True, (3.0, 4.0)),
+                    ("F277w", True, (3.0, 4.0)),
+                    ("F356w", True, (3.0, 4.0)),
+                    ("F444w", True, (3.0, 4.0)),
+                ],
+            },
+            {
+                "z": (4.0, 5.0),
+                "md": [
+                    ("F435w", False, (4.0, 5.0)),
+                    ("F606w", False, (4.0, 5.0)),
+                    ("F814w", True, (4.0, 5.0)),
+                    ("F090w", True, (4.0, 5.0)),
+                    ("F115w", True, (4.0, 5.0)),
+                    ("F150w", True, (4.0, 5.0)),
+                    ("F200w", True, (4.0, 5.0)),
+                    ("F277w", True, (4.0, 5.0)),
+                    ("F356w", True, (4.0, 5.0)),
+                    ("F444w", True, (4.0, 5.0)),
+                ],
+            },
+            {
+                "z": (5.0, 6.5),
+                "md": [
+                    ("F435w", False, (5.0, 6.5)),
+                    ("F606w", False, (5.0, 6.5)),
+                    ("F814w", False, (5.0, 6.5)),
+                    ("F090w", True, (5.0, 6.5)),
+                    ("F115w", True, (5.0, 6.5)),
+                    ("F150w", True, (5.0, 6.5)),
+                    ("F200w", True, (5.0, 6.5)),
+                    ("F277w", True, (5.0, 6.5)),
+                    ("F356w", True, (5.0, 6.5)),
+                    ("F444w", True, (5.0, 6.5)),
+                ],
+            },
+        ]
+
         minerva = load_minerva.get_minerva_phot(
             minerva_drn,
             ran_key,
             ssp_data_ha,
+            spaces_at_z=minerva_spaces_at_z,
             d_mag_1d=minerva_d_mag_1d,
             d_mag_2d=minerva_d_mag_2d,
             num_halos=num_halos,
@@ -580,16 +720,31 @@ if __name__ == "__main__":
                 print("Generating SMHM plots...")
                 zbins_smhm = np.array(
                     [
-                        [0.02, 0.02],
-                        [0.3, 0.7],
+                        [0.02, 0.2],
+                        [0.4, 0.6],
                         [0.8, 1.2],
-                        [1.7, 2.3],
-                        [2.7, 3.3],
-                        [3.7, 4.3],
-                        [4.7, 5.3],
-                        [5.7, 6.3],
+                        [1.5, 2.5],
+                        [2.5, 3.5],
+                        [3.5, 4.5],
+                        [4.5, 5.5],
+                        [5.5, 6.5],
                     ]
                 )
+                if param_collection_samples is not None:
+                    plot_smhm_samples(
+                        ran_key,
+                        param_collection_fit,
+                        param_collection_samples,
+                        zbins_smhm,
+                        num_halos,
+                        ssp_data_ha,
+                        feniks.filter_info.tcurves,
+                        run_label,
+                        fit_diagnostics_save_drn,
+                        lgmp_min=lgmp_min,
+                        lgmp_max=lgmp_max,
+                        plt_show=False,
+                    )
                 # plot_smhm(
                 #     ran_key,
                 #     param_collection_fit,
@@ -632,19 +787,19 @@ if __name__ == "__main__":
                 #     plt_show=False,
                 # )
 
-                plot_smhm_hexbin(
-                    ran_key,
-                    param_collection_fit,
-                    zbins_smhm,
-                    num_halos,
-                    ssp_data_ha,
-                    feniks.filter_info.tcurves,
-                    run_label,
-                    fit_diagnostics_save_drn,
-                    lgmp_min=lgmp_min,
-                    lgmp_max=lgmp_max,
-                    plt_show=False,
-                )
+                # plot_smhm_hexbin(
+                #     ran_key,
+                #     param_collection_fit,
+                #     zbins_smhm,
+                #     num_halos,
+                #     ssp_data_ha,
+                #     feniks.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     plt_show=False,
+                # )
 
             if cfg["plots"]["plot_fq"]:
                 print("Generating fq plots...")

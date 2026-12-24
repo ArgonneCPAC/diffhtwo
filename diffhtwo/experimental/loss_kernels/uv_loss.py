@@ -28,7 +28,7 @@ def get_uv_loss_multiz(
         N_model = (N_model / z_data.lc_data.lc_tot_vol_mpc3) * z_data.data_vol_mpc3
         N_data = z_data.uv_lf_data.N_data
 
-        uv_loss += negbinom_nll(N_model, N_data, f=0.2)
+        uv_loss += negbinom_nll(N_model, N_data)
 
     return uv_loss
 
