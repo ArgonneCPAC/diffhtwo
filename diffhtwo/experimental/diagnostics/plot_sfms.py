@@ -100,13 +100,15 @@ def plot_sfms_hexbin(
     xlim_halo = (lgmp_min, 13.2)
 
     n_z_bins = len(zbins)
-    fig, ax = plt.subplots(
-        2,
-        n_z_bins,
+    subplots_kw = dict(
         figsize=(7.1, 4.1),
         constrained_layout=True,
         gridspec_kw={"wspace": 0, "hspace": 0},
     )
+    fig_sm, ax_sm = plt.subplots(2, 4, **subplots_kw)
+    fig_halo, ax_halo = plt.subplots(2, 4, **subplots_kw)
+    # row 0: stellar mass figure, row 1: halo mass figure
+    ax = np.stack([ax_sm.flatten(), ax_halo.flatten()])
 
     labelsize = 9
     fontsize = 10
@@ -150,6 +152,7 @@ def plot_sfms_hexbin(
         z_med = np.median(zbins[zbin])
         logsfms_leja22 = get_leja22_sfms_at_z(z_med, logsm_arr)
         ax[0, zbin].set_title(r"$z = $" + str(z_med))
+        ax[1, zbin].set_title(r"$z = $" + str(z_med))
 
         # -- row 0: SFR vs stellar mass --
         hb_sm = ax[0, zbin].hexbin(
@@ -163,15 +166,17 @@ def plot_sfms_hexbin(
         )
         hb_sm_row.append(hb_sm)
 
-        ax[0, zbin].plot(
-            logsm_arr,
-            logsfms_leja22,
-            c="black",
-            alpha=0.8,
-            ls="--",
-            lw=1.5,
-            label="Leja+22 SFMS",
-        )
+        # Leja+22 is only calibrated to z~3
+        if z_med <= 3:
+            ax[0, zbin].plot(
+                logsm_arr,
+                logsfms_leja22,
+                c="black",
+                alpha=0.8,
+                ls="--",
+                lw=1.5,
+                label="Leja+22 SFMS",
+            )
 
         ax[0, zbin].plot(
             logsm_arr,
@@ -207,6 +212,11 @@ def plot_sfms_hexbin(
         ax[1, zbin].set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
 
         for row in range(2):
+            ax[row, zbin].set_ylabel(
+                r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])",
+                fontsize=fontsize,
+            )
+            ax[row, zbin].label_outer()
             ax[row, zbin].minorticks_on()
             ax[row, zbin].tick_params(
                 which="major",
@@ -235,8 +245,8 @@ def plot_sfms_hexbin(
     for h in hb_halo_row:
         h.set_norm(norm_halo)
 
-    handles, labels = ax[0, -1].get_legend_handles_labels()
-    fig.legend(
+    handles, labels = ax[0, 0].get_legend_handles_labels()
+    fig_sm.legend(
         handles,
         labels,
         loc="outside upper center",
@@ -247,21 +257,17 @@ def plot_sfms_hexbin(
         handletextpad=0.4,
         columnspacing=1.0,
     )
-    ax[0, 0].set_ylabel(
-        r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])", fontsize=fontsize
-    )
-    ax[1, 0].set_ylabel(
-        r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])", fontsize=fontsize
-    )
 
-    fig.colorbar(hb_sm_row[-1], ax=ax[0, -1])
-    fig.colorbar(hb_halo_row[-1], ax=ax[1, -1])
+    fig_sm.colorbar(hb_sm_row[-1], ax=ax_sm)
+    fig_halo.colorbar(hb_halo_row[-1], ax=ax_halo)
 
-    fig.savefig(savedir + "/" + run_label + "_sfr_mass_hexbin.png", dpi=600)
+    fig_sm.savefig(savedir + "/" + run_label + "_sfr_mstar_hexbin.png", dpi=600)
+    fig_halo.savefig(savedir + "/" + run_label + "_sfr_mhalo_hexbin.png", dpi=600)
 
     if plt_show:
         plt.show()
-    plt.close()
+    plt.close(fig_sm)
+    plt.close(fig_halo)
 
 
 a = np.array([0.03746, 0.3448, -0.1156])

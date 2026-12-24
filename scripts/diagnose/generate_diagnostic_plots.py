@@ -110,7 +110,7 @@ from diffhtwo.experimental.diagnostics.plot_uv_mass import (
     plot_uv_scatter_mhalo,
 )
 from diffhtwo.experimental.diagnostics.plot_uv_scatter import plot_uv_scatter_terms
-from diffhtwo.experimental.diagnostics.plot_uvlf import plot_uvlf
+from diffhtwo.experimental.diagnostics.plot_uvlf import plot_uvlf, plot_uvlf_moutard
 from diffhtwo.experimental.kernels.uv_luminosity import append_uv_luminosity_to_ssp_data
 
 DIFFSTARPOP_PARAMS = DiffstarPop_Params_Diffstarpopfits_mgash["galacticus_in_situ"]
@@ -440,6 +440,12 @@ if __name__ == "__main__":
                 )
                 psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
                     ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=0.4,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=0.4",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
                     z_obs=0.7,
                     drn_out=fit_diagnostics_save_drn,
                     model_nickname="z=0.7",
@@ -455,6 +461,24 @@ if __name__ == "__main__":
                     z_obs=1.5,
                     drn_out=fit_diagnostics_save_drn,
                     model_nickname="z=1.5",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=2.0,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=2.0",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=3.0,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=3.0",
+                )
+                psspem.plot_ssp_err_model_delta_mag_vs_wavelength(
+                    ssp_err_params=param_collection_fit.ssperr_params,
+                    z_obs=5.5,
+                    drn_out=fit_diagnostics_save_drn,
+                    model_nickname="z=5.5",
                 )
 
             if cfg["plots"]["plot_dust_atten"]:
@@ -504,18 +528,32 @@ if __name__ == "__main__":
             if cfg["plots"]["plot_uvlf"]:
                 print("Generating UV plots...")
 
-                plot_uvlf(
+                # plot_uvlf(
+                #     ran_key,
+                #     param_collection_fit,
+                #     line_wave_table_uv,
+                #     ssp_data_uv,
+                #     sdss.filter_info.tcurves,
+                #     run_label,
+                #     fit_diagnostics_save_drn,
+                #     cfg["bouwens21_drn"],
+                #     lgmp_min=lgmp_min,
+                #     lgmp_max=lgmp_max,
+                #     num_halos=num_halos * 2,
+                #     plt_show=False,
+                # )
+
+                plot_uvlf_moutard(
                     ran_key,
+                    cfg["moutard20_drn"],
                     param_collection_fit,
-                    line_wave_table_uv,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
                     run_label,
                     fit_diagnostics_save_drn,
-                    cfg["bouwens21_drn"],
+                    num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
-                    num_halos=num_halos * 2,
                     plt_show=False,
                 )
             if cfg["plots"]["plot_uv_mstar"]:
@@ -850,11 +888,23 @@ if __name__ == "__main__":
                 #     fit_diagnostics_save_drn,
                 #     plt_show=False,
                 # )
+                zbins_sfms = np.array(
+                    [
+                        [0.02, 0.2],
+                        [0.4, 0.6],
+                        [0.8, 1.2],
+                        [1.5, 2.5],
+                        [2.5, 3.5],
+                        [3.5, 4.5],
+                        [4.5, 5.5],
+                        [5.5, 6.5],
+                    ]
+                )
 
                 plot_sfms_hexbin(
                     ran_key,
                     param_collection_fit,
-                    zbins,
+                    zbins_sfms,
                     num_halos,
                     ssp_data_ha,
                     feniks.filter_info.tcurves,
