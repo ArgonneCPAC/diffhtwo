@@ -6,7 +6,7 @@ from diffsky.sed_models.ou26.lc_phot import mc_lc_phot
 from jax import random as jran
 from matplotlib.ticker import MaxNLocator
 
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
 
 cmap = make_cmap()

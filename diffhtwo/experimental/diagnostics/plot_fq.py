@@ -5,7 +5,7 @@ from matplotlib.lines import Line2D
 
 from ..kernels.fq import get_fq_hm, get_fq_sm
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
 
@@ -95,7 +95,7 @@ def plot_fq(
         """log (sSFR) < -11"""
         # sm
         f_q_fit, logsm_bin_centers_fit = get_fq_sm(
-            phot_data.logsm_obs,
+            phot_data.logsm_surv,
             logsfr_100Myr,
             lc_data,
             phot_data,
@@ -113,7 +113,7 @@ def plot_fq(
 
         # hm
         f_q_fit, logmp_bin_centers_fit = get_fq_hm(
-            phot_data.logsm_obs,
+            phot_data.logsm_surv,
             logsfr_100Myr,
             lc_data,
             phot_data,
@@ -130,7 +130,7 @@ def plot_fq(
 
         # sm
         f_q_fit_cen, logsm_bin_centers_fit_cen = get_fq_sm(
-            phot_data.logsm_obs,
+            phot_data.logsm_surv,
             logsfr_100Myr,
             lc_data,
             phot_data,
@@ -147,7 +147,7 @@ def plot_fq(
 
         # hm
         f_q_fit_cen, logmp_bin_centers_fit_cen = get_fq_hm(
-            phot_data.logsm_obs,
+            phot_data.logsm_surv,
             logsfr_100Myr,
             lc_data,
             phot_data,

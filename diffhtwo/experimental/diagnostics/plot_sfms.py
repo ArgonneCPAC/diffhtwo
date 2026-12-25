@@ -5,7 +5,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from diffhtwo.experimental.defaults import COSMO
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
 
 # from ..utils import weighted_percentiles
@@ -139,7 +139,7 @@ def plot_sfms_hexbin(
         )
 
         logsfr_100Myr = get_logsfr_tau(phot_data, lc_data, ssp_data)
-        logsm_obs = phot_data.logsm_obs
+        logsm_surv = phot_data.logsm_surv
         logmp_obs = lc_data.logmp_obs
         p_merge = phot_data.p_merge
 
@@ -156,7 +156,7 @@ def plot_sfms_hexbin(
 
         # -- row 0: SFR vs stellar mass --
         hb_sm = ax[0, zbin].hexbin(
-            logsm_obs[unmerged],
+            logsm_surv[unmerged],
             logsfr_100Myr[unmerged],
             C=gal_weight[unmerged],
             reduce_C_function=reduce_C_function,

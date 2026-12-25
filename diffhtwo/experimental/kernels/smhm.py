@@ -219,13 +219,17 @@ def median_smhm_and_exsitu_frac(
         lgmp_max=lgmp_max,
         mc_merge=mc_merge,
     )
+    unmerged = phot_data.p_merge < 0.5
 
     logmp_bins = np.arange(lgmp_min, lgmp_max + d_mh, d_mh)
     logmp_bin_centers = (logmp_bins[:-1] + logmp_bins[1:]) / 2
 
     # cen+sat in+ex-situ
     _, logsm_obs_weighted_median, _ = _get_logsm_obs_weighted_median(
-        logmp_bins, lc_data.logmp_obs, phot_data.logsm_obs, gal_weight
+        logmp_bins,
+        lc_data.logmp_obs[unmerged],
+        phot_data.logsm_surv[unmerged],
+        gal_weight[unmerged],
     )
 
     # cen in-situ
@@ -261,7 +265,6 @@ def median_smhm_and_exsitu_frac(
     )
 
     # sat in+ex-situ [sat post-merging (as sats don't accrete but only lose stellar mass, so no ex-situ)]
-    unmerged = phot_data.p_merge < 0.5
     _, logsm_obs_weighted_median_sat, _ = _get_logsm_obs_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[(lc_data.is_central != 1) & unmerged],

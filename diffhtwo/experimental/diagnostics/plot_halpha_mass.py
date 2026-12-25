@@ -10,7 +10,7 @@ from matplotlib.lines import Line2D
 
 from ..kernels.lc_photline_kern import lc_photline_kern
 from ..kernels.line_dustfree import linelum_gal_dustfree
-from ..kernels.sfr_tau import burst_ratio, get_logsfr_tau
+from ..kernels.sfh_utils import burst_ratio, get_logsfr_tau
 from .plot_mag_redshift import _get_mc_is
 from .plot_uv_mass import _plot_scatter
 

@@ -756,33 +756,35 @@ if __name__ == "__main__":
 
             if cfg["plots"]["plot_smhm"]:
                 print("Generating SMHM plots...")
-                zbins_smhm = np.array(
-                    [
-                        [0.02, 0.2],
-                        [0.4, 0.6],
-                        [0.8, 1.2],
-                        [1.5, 2.5],
-                        [2.5, 3.5],
-                        [3.5, 4.5],
-                        [4.5, 5.5],
-                        [5.5, 6.5],
-                    ]
+
+                plot_smhm_hexbin(
+                    ran_key,
+                    param_collection_fit,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
                 )
-                if param_collection_samples is not None:
-                    plot_smhm_samples(
-                        ran_key,
-                        param_collection_fit,
-                        param_collection_samples,
-                        zbins_smhm,
-                        num_halos,
-                        ssp_data_ha,
-                        feniks.filter_info.tcurves,
-                        run_label,
-                        fit_diagnostics_save_drn,
-                        lgmp_min=lgmp_min,
-                        lgmp_max=lgmp_max,
-                        plt_show=False,
-                    )
+
+                plot_smhm_samples(
+                    ran_key,
+                    param_collection_fit,
+                    param_collection_samples,
+                    num_halos,
+                    ssp_data_ha,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    um_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
                 # plot_smhm(
                 #     ran_key,
                 #     param_collection_fit,
@@ -820,20 +822,6 @@ if __name__ == "__main__":
                 #     run_label,
                 #     fit_diagnostics_save_drn,
                 #     um_drn,
-                #     lgmp_min=lgmp_min,
-                #     lgmp_max=lgmp_max,
-                #     plt_show=False,
-                # )
-
-                # plot_smhm_hexbin(
-                #     ran_key,
-                #     param_collection_fit,
-                #     zbins_smhm,
-                #     num_halos,
-                #     ssp_data_ha,
-                #     feniks.filter_info.tcurves,
-                #     run_label,
-                #     fit_diagnostics_save_drn,
                 #     lgmp_min=lgmp_min,
                 #     lgmp_max=lgmp_max,
                 #     plt_show=False,

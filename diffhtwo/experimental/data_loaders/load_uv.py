@@ -15,6 +15,9 @@ Uvlf = namedtuple(
 )
 
 
+# (file, faint M_uv limit of the fit). At z < 0.9, M_FUV is extrapolated from the
+# U-band, so only fit where GALEX, closer to rest-frame FUV, is deep enough to
+# check the U-band based points (Moutard+20 Fig. 3). At z > 0.9 no points are cut
 UVLF_data = [
     ("FUV_LF_z0p05_0p3.dat", -17.0),
     ("FUV_LF_z0p3_0p45.dat", -18.0),

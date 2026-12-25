@@ -16,7 +16,7 @@ from scipy.ndimage import gaussian_filter
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.lc_photline_kern import lc_photline_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
 
 DEFAULT_FBURSTPOP_PARAMS = (

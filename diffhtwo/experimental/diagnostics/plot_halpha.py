@@ -12,7 +12,7 @@ from ..defaults import COSMO
 from ..kernels.line_kern import get_halpha_LF_q_ms_burst, get_lf_from_linelum
 from ..kernels.line_utils import luminosity_from_flux_app
 from ..kernels.N_line import N_linelum2
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
 plt.rcParams["mathtext.fontset"] = "stix"

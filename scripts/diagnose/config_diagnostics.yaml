@@ -3,10 +3,10 @@
 # model_nickname: run417_all
 # fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run417/diagnostic_plots/all
 
-model_drn: /Users/kumail/diffdir/fits/run419
-inference_drn: /Users/kumail/diffdir/inference/run419
-model_nickname: run419_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run419/diagnostic_plots/diffstarpop+spspop+merging
+model_drn: /Users/kumail/diffdir/fits/run420
+inference_drn: /Users/kumail/diffdir/inference/run420
+model_nickname: run420_diffstarpop+spspop+merging
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run420/diagnostic_plots/diffstarpop+spspop+merging
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -57,7 +57,7 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: False
+  plot_app_mag_funcs: True
   plot_app_mag_pulls: False
 
   plot_exsitu_frac_z0: False
@@ -68,13 +68,13 @@ plots:
   
   plot_uv_mhalo: False
   plot_uv_mstar: False
-  plot_uvlf: True
+  plot_uvlf: False
   plot_uv_scatter: False
   plot_uv_scatter_steps: False
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
-  plot_halpha_lf: False
+  plot_halpha_lf: True
 
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: False
@@ -83,11 +83,11 @@ plots:
   plot_fburst_mh_z: False
   plot_fburst_ha_uv: False
   
-  plot_smhm: False
-  plot_sfms: False
+  plot_smhm: True
+  plot_sfms: True
   plot_fq: False
-  plot_q_func: False
-  plot_smf: False
+  plot_q_func: True
+  plot_smf: True
 
   plot_mag_z: False
   plot_color_z: False

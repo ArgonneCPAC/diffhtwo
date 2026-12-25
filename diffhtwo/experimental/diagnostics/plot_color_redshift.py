@@ -6,7 +6,7 @@ from jax import random as jran
 from matplotlib import colors
 from matplotlib.patches import Rectangle
 
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
 
 cmap = make_cmap()
