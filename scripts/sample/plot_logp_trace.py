@@ -19,13 +19,16 @@ from diffhtwo.experimental.data_loaders import (
     load_hizels,
     load_minerva,
     load_sdss,
+    load_uv,
 )
+from diffhtwo.experimental.kernels.uv_luminosity import append_uv_luminosity_to_ssp_data
 from diffhtwo.experimental.loss_kernels.emline_loss import (
     _loss_emline_kern_multi_line_multi_z,
 )
 from diffhtwo.experimental.loss_kernels.phot_loss import _loss_phot_kern_2d_multiz
+from diffhtwo.experimental.loss_kernels.uv_loss import _loss_uv_kern_multiz
 from diffhtwo.experimental.param_utils import get_u_theta_from_param_collection
-from diffhtwo.experimental.samplers import hmc_post
+from diffhtwo.experimental.samplers import post
 
 matplotlib.use("Agg")
 BASE_PATH = "/Users/kumail/diffdir"
@@ -46,6 +49,7 @@ FENIKS_NUM_HALOS = 500
 MINERVA_NUM_HALOS = 500
 MINERVA_APPLY_IGM = True
 HIZELS_NUM_HALOS = 500
+UV_NUM_HALOS = 500
 HIZELS_LOGHA_FLUX_LIMIT = -15.9
 HIZELS_LOGLHA_HALO_LIMIT = 40.0
 
@@ -69,14 +73,18 @@ if __name__ == "__main__":
 
     pos_path = Path(args.positions)
 
-    sdss_lc_key, feniks_lc_key, minerva_lc_key, hizels_lc_key = jran.split(
-        jran.key(HALO_SEED), 4
+    sdss_lc_key, feniks_lc_key, minerva_lc_key, hizels_lc_key, uv_lc_key = jran.split(
+        jran.key(HALO_SEED), 5
     )
     *_, lik_key = jran.split(jran.key(RAN_SEED), 5)
 
     ssp_data = load_ssp_templates(fn=SSP_FILE)
     ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
-    halpha_wave_aa = ssp_data.ssp_emline_wave[0]
+
+    # ssp data for uv
+    ssp_data_uv = load_ssp_templates(fn=SSP_FILE)
+    ssp_data_uv = append_uv_luminosity_to_ssp_data(ssp_data_uv)
+    ssp_data_uv = lemi.get_subset_emline_data(ssp_data_uv, ["UV"])
 
     kw = dict(lgmp_min=LGMP_MIN, lgmp_max=LGMP_MAX)
     sdss_fitting_data = load_sdss.get_sdss_fitting_data(
@@ -98,10 +106,18 @@ if __name__ == "__main__":
         hizels_lc_key,
         ssp_data,
         feniks_fitting_data.filter_info.tcurves,
-        halpha_wave_aa,
         logflux_limit=HIZELS_LOGHA_FLUX_LIMIT,
         logLHa_halo_limit=HIZELS_LOGLHA_HALO_LIMIT,
         num_halos=HIZELS_NUM_HALOS,
+        **kw,
+    )
+
+    uv_fitting_data = load_uv.get_uv_data(
+        f"{BASE_PATH}/uv",
+        uv_lc_key,
+        ssp_data_uv,
+        feniks_fitting_data.filter_info.tcurves,
+        num_halos=UV_NUM_HALOS,
         **kw,
     )
 
@@ -116,13 +132,14 @@ if __name__ == "__main__":
     var_flat_idx = utils.compute_varied_params_indices(var_uparam_flat, uparam_flat)
 
     def logp(x):
-        return hmc_post.flat_logposterior_fn(
+        return post.flat_logposterior_fn(
             x,
             diffsky_params=uparam_flat,
             sdss_fitting_data=sdss_fitting_data,
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
             hizels_fitting_data=hizels_fitting_data,
+            uv_fitting_data=uv_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
@@ -162,7 +179,7 @@ if __name__ == "__main__":
         uparam_coll = utils.get_uparam_coll_from_var_uparam_flat(x, uparam_flat)
         param_coll = prior.f(*uparam_coll)
         u_theta = get_u_theta_from_param_collection(param_coll)
-        *phot_keys, hizels_key = jran.split(lik_key, 4)
+        *phot_keys, hizels_key, uv_key = jran.split(lik_key, 5)
         loglik = -sum(
             _loss_phot_kern_2d_multiz(u_theta, k, data)
             for k, data in zip(
@@ -170,8 +187,11 @@ if __name__ == "__main__":
                 [sdss_fitting_data, feniks_fitting_data, minerva_fitting_data],
             )
         )
-        loglik -= hmc_post.W_HIZELS * _loss_emline_kern_multi_line_multi_z(
+        loglik -= post.W_HIZELS * _loss_emline_kern_multi_line_multi_z(
             u_theta, hizels_key, hizels_fitting_data
+        )
+        loglik -= post.W_UV * _loss_uv_kern_multiz(
+            u_theta, uv_key, uv_fitting_data
         )
         param_flat, _ = ravel_pytree(param_coll)
         lg_dist = jnp.sum(
