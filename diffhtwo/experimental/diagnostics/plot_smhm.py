@@ -8,7 +8,7 @@ from matplotlib.lines import Line2D
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.smhm import (
-    _get_logsm_obs_weighted_median,
+    _get_logsm_weighted_median,
     mc_median_smhm,
     median_smhm_and_exsitu_frac,
 )
@@ -44,6 +44,7 @@ def plot_smhm_samples(
     run_label,
     savedir,
     um_drn,
+    um_scatter_drn,
     lgmp_min=10.5,
     lgmp_max=15.0,
     plt_show=True,
@@ -60,16 +61,7 @@ def plot_smhm_samples(
             [5.5, 6.5],
         ]
     )
-    um_smhm_true_zname = [
-        "smhm_true_med_z0.1.txt",
-        "smhm_true_med_z0.5.txt",
-        "smhm_true_med_z1.0.txt",
-        "smhm_true_med_z2.0.txt",
-        "smhm_true_med_z3.0.txt",
-        "smhm_true_med_z4.0.txt",
-        "smhm_true_med_z5.0.txt",
-        "smhm_true_med_z6.0.txt",
-    ]
+
     um_smhm_true_icl_zname = [
         "smhm_true_icl_med_z0.1.txt",
         "smhm_true_icl_med_z0.5.txt",
@@ -80,16 +72,19 @@ def plot_smhm_samples(
         "smhm_true_icl_med_z5.0.txt",
         "smhm_true_icl_med_z6.0.txt",
     ]
-    um_smhm_zname = [
-        "smhm_med_z0.1.txt",
-        "smhm_med_z0.5.txt",
-        "smhm_med_z1.0.txt",
-        "smhm_med_z2.0.txt",
-        "smhm_med_z3.0.txt",
-        "smhm_med_z4.0.txt",
-        "smhm_med_z5.0.txt",
-        "smhm_med_z6.0.txt",
+
+    # z = 0.1, 0.5, 1, 2, 3, 4, 5, 6
+    um_scatter_aname = [
+        "smhm_scatter_a0.911187.dat",
+        "smhm_scatter_a0.668184.dat",
+        "smhm_scatter_a0.501122.dat",
+        "smhm_scatter_a0.334060.dat",
+        "smhm_scatter_a0.247998.dat",
+        "smhm_scatter_a0.202435.dat",
+        "smhm_scatter_a0.166998.dat",
+        "smhm_scatter_a0.141685.dat",
     ]
+
     if param_collection_samples is not None:
         param_collection_list = utils.unpack_nested_samples(param_collection_samples)
         param_collection_list = random.sample(param_collection_list, 3)
@@ -108,6 +103,12 @@ def plot_smhm_samples(
     )
     ax = axes.ravel()
 
+    fig_scatter, ax_scatter = plt.subplots(
+        1,
+        figsize=(3.55, 3.55),
+        constrained_layout=True,
+    )
+
     for zbin in range(n_z_bins):
         z_min = zbins[zbin][0]
         z_max = zbins[zbin][1]
@@ -116,11 +117,12 @@ def plot_smhm_samples(
 
         (
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
+            logsm_surv_weighted_scatter,
             logsm_obs_weighted_median_cen_in_situ,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             logsm_obs_weighted_median_sat_in_situ,
-            logsm_obs_weighted_median_sat,
+            logsm_surv_weighted_median_sat,
             ex_situ_frac_median,
         ) = median_smhm_and_exsitu_frac(
             ran_key,
@@ -134,40 +136,49 @@ def plot_smhm_samples(
             lgmp_max=lgmp_max,
         )
 
-        um_smhm_true = ascii.read(um_drn + "/" + um_smhm_true_zname[zbin])
-        ax[zbin].plot(
-            um_smhm_true["Log10(Mpeak/Msun)"],
-            um_smhm_true["Log10(Median_SM/Msun)"],
-            color=colors[zbin],
-            lw=1.0,
-            ls="--",
-            alpha=alpha,
-        )
         um_smhm_true_icl = ascii.read(um_drn + "/" + um_smhm_true_icl_zname[zbin])
         ax[zbin].plot(
             um_smhm_true_icl["Log10(Mpeak/Msun)"],
             um_smhm_true_icl["Log10(Median_SM/Msun)"],
             color=colors[zbin],
             lw=1.0,
-            ls="-.",
-            alpha=alpha,
-        )
-        um_smhm = ascii.read(um_drn + "/" + um_smhm_zname[zbin])
-        ax[zbin].plot(
-            um_smhm["Log10(Mpeak/Msun)"],
-            um_smhm["Log10(Median_SM/Msun)"],
-            color=colors[zbin],
-            lw=1.0,
-            ls=":",
+            ls="--",
             alpha=alpha,
         )
 
         ax[zbin].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             color=colors[zbin],
             lw=1.5,
             alpha=0.75,
+        )
+
+        ax_scatter.plot(
+            logmp_bin_centers,
+            logsm_surv_weighted_scatter,
+            color=colors[zbin],
+            lw=1.5,
+            alpha=0.75,
+            label=r"$z = $" + z_med,
+        )
+        # True_Med_All scatter; zeros mean no data
+        um_logmp, um_scatter, um_err_hi, um_err_lo = np.loadtxt(
+            um_scatter_drn + "/" + um_scatter_aname[zbin],
+            usecols=(0, 22, 23, 24),
+            unpack=True,
+        )
+        sel = (um_scatter > 0) & (um_logmp >= lgmp_min)
+        ax_scatter.errorbar(
+            um_logmp[sel],
+            um_scatter[sel],
+            # a few errors are slightly negative in the DR1 files
+            yerr=np.clip([um_err_lo[sel], um_err_hi[sel]], 0, None),
+            fmt="o",
+            ms=3,
+            lw=0.8,
+            color=colors[zbin],
+            alpha=alpha,
         )
 
         if param_collection_samples is not None:
@@ -175,11 +186,12 @@ def plot_smhm_samples(
             for pc in param_collection_list:
                 (
                     logmp_bin_centers,
-                    logsm_obs_weighted_median,
+                    logsm_surv_weighted_median,
+                    logsm_surv_weighted_scatter,
                     logsm_obs_weighted_median_cen_in_situ,
-                    logsm_obs_weighted_median_cen,
+                    logsm_surv_weighted_median_cen,
                     logsm_obs_weighted_median_sat_in_situ,
-                    logsm_obs_weighted_median_sat,
+                    logsm_surv_weighted_median_sat,
                     ex_situ_frac_median,
                 ) = median_smhm_and_exsitu_frac(
                     ran_key,
@@ -192,7 +204,7 @@ def plot_smhm_samples(
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
                 )
-                logsm_samples.append(logsm_obs_weighted_median)
+                logsm_samples.append(logsm_surv_weighted_median)
 
             ax[zbin].fill_between(
                 logmp_bin_centers,
@@ -227,22 +239,44 @@ def plot_smhm_samples(
             labelsize=labelsize,
         )
 
+        ax_scatter.tick_params(
+            which="major",
+            direction="in",
+            top=True,
+            right=True,
+            length=6,
+            width=1,
+            labelsize=labelsize,
+        )
+
+        ax_scatter.minorticks_on()
+        ax_scatter.tick_params(
+            which="minor",
+            direction="in",
+            top=True,
+            right=True,
+            length=3,
+            width=0.8,
+            labelsize=labelsize,
+        )
+
         ax[zbin].set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
+        ax_scatter.set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
 
     ax[0].set_ylabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
     ax[4].set_ylabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+    ax_scatter.set_ylabel(r"$\sigma_{\log_{10} M_{*}}$ [dex]", fontsize=fontsize)
+    ax_scatter.errorbar([], [], fmt="o", ms=3, color="gray", label="UMachine-DR1")
+    ax_scatter.legend(fontsize=legendsize, frameon=False)
 
     diffsky_handle = Line2D([], [], linestyle="solid", color="gray")
-    um_true_handle = Line2D([], [], linestyle="--", color="gray")
-    um_true_icl_handle = Line2D([], [], linestyle="-.", color="gray")
-    um_handle = Line2D([], [], linestyle=":", color="gray")
+    um_true_icl_handle = Line2D([], [], linestyle="--", color="gray")
+
     fig.legend(
-        [diffsky_handle, um_true_handle, um_true_icl_handle, um_handle],
+        [diffsky_handle, um_true_icl_handle],
         [
             "diffsky",
-            "UMachine-DR1 (true med)",
             "UMachine-DR1 (true med+ICL)",
-            "UMachine-DR1 (med)",
         ],
         loc="outside upper center",
         ncol=4,
@@ -255,6 +289,10 @@ def plot_smhm_samples(
 
     fig.savefig(
         savedir + "/" + run_label + "_smhm_med_samples.png",
+        dpi=400,
+    )
+    fig_scatter.savefig(
+        savedir + "/" + run_label + "_smhm_scatter_samples.png",
         dpi=400,
     )
 
@@ -296,11 +334,12 @@ def plot_smhm(
 
         (
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
+            logsm_surv_weighted_scatter,
             logsm_obs_weighted_median_cen_in_situ,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             logsm_obs_weighted_median_sat_in_situ,
-            logsm_obs_weighted_median_sat,
+            logsm_surv_weighted_median_sat,
             ex_situ_frac_median,
         ) = median_smhm_and_exsitu_frac(
             ran_key,
@@ -317,7 +356,7 @@ def plot_smhm(
         # cen+sat
         ax[zbin].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             label="cen+sat post-merging",
             color="#000000",
             lw=2,
@@ -335,7 +374,7 @@ def plot_smhm(
         )
         ax[zbin].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             label="cen post-merging",
             color="#FFB689",
             lw=1.5,
@@ -353,7 +392,7 @@ def plot_smhm(
         # )
         # ax[zbin].plot(
         #     logmp_bin_centers,
-        #     logsm_obs_weighted_median_sat,
+        #     logsm_surv_weighted_median_sat,
         #     label="sat post-merging",
         #     color="#61C0BF",
         #     lw=1.5,
@@ -510,26 +549,35 @@ def plot_smhm_median(
             tcurves,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
+            mc_merge=1,
         )
         logmp_obs = lc_data.logmp_obs
-        logsm_obs = phot_data.logsm_obs
+        logsm_surv = phot_data.logsm_surv
+        unmerged = phot_data.p_merge < 0.5
         logmp_bins = np.arange(lgmp_min, lgmp_max + d_mh, d_mh)
         logmp_bin_centers = (logmp_bins[:-1] + logmp_bins[1:]) / 2
         (
-            logsm_obs_weighted_l16,
-            logsm_obs_weighted_median,
-            logsm_obs_weighted_u84,
-        ) = _get_logsm_obs_weighted_median(logmp_bins, logmp_obs, logsm_obs, gal_weight)
+            logsm_surv_weighted_l16,
+            logsm_surv_weighted_median,
+            logsm_surv_weighted_u84,
+            _,
+            _,
+        ) = _get_logsm_weighted_median(
+            logmp_bins,
+            logmp_obs[unmerged],
+            logsm_surv[unmerged],
+            gal_weight[unmerged],
+        )
         yerr = np.vstack(
             [
-                logsm_obs_weighted_median - logsm_obs_weighted_l16,
-                logsm_obs_weighted_u84 - logsm_obs_weighted_median,
+                logsm_surv_weighted_median - logsm_surv_weighted_l16,
+                logsm_surv_weighted_u84 - logsm_surv_weighted_median,
             ]
         )
         x_offset = (zbin - (n_z_bins - 1) / 2) * x_offset_step
         ax.plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             label=r"$z = $" + z_med,
             color=colors_z[zbin],
             lw=2,
@@ -537,7 +585,7 @@ def plot_smhm_median(
         )
         ax.errorbar(
             logmp_bin_centers + x_offset,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             yerr=yerr,
             fmt="none",
             ecolor=colors_z[zbin],
@@ -646,7 +694,7 @@ def plot_smhm_hexbin(
             mc_merge=1,
         )
         logmp_obs = lc_data.logmp_obs
-        logsm_obs = phot_data.logsm_obs
+        logsm_surv = phot_data.logsm_surv
         p_merge = phot_data.p_merge
 
         unmerged = p_merge < 0.5
@@ -657,7 +705,7 @@ def plot_smhm_hexbin(
 
         hb = ax[zbin].hexbin(
             logmp_obs[unmerged],
-            logsm_obs[unmerged],
+            logsm_surv[unmerged],
             C=gal_weight[unmerged],
             reduce_C_function=reduce_C_function,
             cmap=cmap,
@@ -669,15 +717,15 @@ def plot_smhm_hexbin(
 
         logmp_bins = np.arange(lgmp_min, lgmp_max + d_mh, d_mh)
         logmp_bin_centers = (logmp_bins[:-1] + logmp_bins[1:]) / 2
-        _, logsm_obs_weighted_median, _ = _get_logsm_obs_weighted_median(
+        _, logsm_surv_weighted_median, _, _, _ = _get_logsm_weighted_median(
             logmp_bins,
             logmp_obs[unmerged],
-            logsm_obs[unmerged],
+            logsm_surv[unmerged],
             gal_weight[unmerged],
         )
         ax[zbin].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             label="median",
             color="#000000",
             lw=2,
@@ -794,11 +842,12 @@ def plot_smhm_cen_sat(
 
         (
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
+            logsm_surv_weighted_scatter,
             logsm_obs_weighted_median_cen_in_situ,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             logsm_obs_weighted_median_sat_in_situ,
-            logsm_obs_weighted_median_sat,
+            logsm_surv_weighted_median_sat,
             ex_situ_frac_median,
         ) = median_smhm_and_exsitu_frac(
             ran_key,
@@ -815,7 +864,7 @@ def plot_smhm_cen_sat(
         # cen+sat
         ax[0].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
             label=r"$z = $" + z_med,
             color=COLORS_Z[zbin],
             lw=1.5,
@@ -834,7 +883,7 @@ def plot_smhm_cen_sat(
         # cen
         ax[1].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             color=COLORS_Z[zbin],
             lw=1.5,
             alpha=alpha,
@@ -852,7 +901,7 @@ def plot_smhm_cen_sat(
         # sat
         ax[2].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median_sat,
+            logsm_surv_weighted_median_sat,
             color=COLORS_Z[zbin],
             lw=1.5,
             alpha=alpha,
@@ -1215,11 +1264,12 @@ def plot_smhm_ratio_cen_sat(
 
         (
             logmp_bin_centers,
-            logsm_obs_weighted_median,
+            logsm_surv_weighted_median,
+            logsm_surv_weighted_scatter,
             logsm_obs_weighted_median_cen_in_situ,
-            logsm_obs_weighted_median_cen,
+            logsm_surv_weighted_median_cen,
             logsm_obs_weighted_median_sat_in_situ,
-            logsm_obs_weighted_median_sat,
+            logsm_surv_weighted_median_sat,
             ex_situ_frac_median,
         ) = median_smhm_and_exsitu_frac(
             ran_key,
@@ -1236,7 +1286,7 @@ def plot_smhm_ratio_cen_sat(
         # cen+sat
         ax[0].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median - logmp_bin_centers,
+            logsm_surv_weighted_median - logmp_bin_centers,
             label=r"$z = $" + z_med,
             color=COLORS_Z[zbin],
             lw=1.5,
@@ -1255,7 +1305,7 @@ def plot_smhm_ratio_cen_sat(
         # cen
         ax[1].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median_cen - logmp_bin_centers,
+            logsm_surv_weighted_median_cen - logmp_bin_centers,
             color=COLORS_Z[zbin],
             lw=1.5,
             alpha=alpha,
@@ -1273,7 +1323,7 @@ def plot_smhm_ratio_cen_sat(
         # sat
         ax[2].plot(
             logmp_bin_centers,
-            logsm_obs_weighted_median_sat - logmp_bin_centers,
+            logsm_surv_weighted_median_sat - logmp_bin_centers,
             color=COLORS_Z[zbin],
             lw=1.5,
             alpha=alpha,
