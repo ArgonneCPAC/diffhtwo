@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
+from scipy.ndimage import gaussian_filter1d
 
 from diffhtwo.experimental.defaults import COSMO
 
@@ -82,6 +83,26 @@ def _quench_line(lgsm, z):
     return lgsfr
 
 
+def _get_logsfr_weighted_mode(logsm_bins, logsm, logsfr, weight, d_sfr=0.05, sig=0.1):
+    """Ridge line: peak of the weighted logsfr histogram in each logsm bin,
+    smoothed by sig dex. NaN for bins with less than 50 galaxies."""
+    logsfr_bins = np.arange(-4, 4 + d_sfr, d_sfr)
+    logsfr_bin_centers = (logsfr_bins[:-1] + logsfr_bins[1:]) / 2
+
+    logsfr_weighted_mode = []
+    for b in range(0, len(logsm_bins) - 1):
+        in_bin = (logsm > logsm_bins[b]) & (logsm <= logsm_bins[b + 1])
+
+        if in_bin.sum() > 50:
+            hist, _ = np.histogram(logsfr[in_bin], logsfr_bins, weights=weight[in_bin])
+            hist = gaussian_filter1d(hist, sig / d_sfr)
+            logsfr_weighted_mode.append(logsfr_bin_centers[np.argmax(hist)])
+        else:
+            logsfr_weighted_mode.append(np.nan)
+
+    return np.array(logsfr_weighted_mode)
+
+
 def plot_sfms_hexbin(
     ran_key,
     param_collection,
@@ -113,6 +134,8 @@ def plot_sfms_hexbin(
     labelsize = 9
     fontsize = 10
     logsm_arr = np.arange(8, 12, 0.1)
+    logsm_bins = np.arange(8, 12.25, 0.25)
+    logsm_bin_centers = (logsm_bins[:-1] + logsm_bins[1:]) / 2
     gridsize = (70, 60)
 
     hb_sm_row, hb_halo_row = [], []
@@ -192,6 +215,20 @@ def plot_sfms_hexbin(
         ax[0, zbin].set_xticks([8, 9, 10, 11, 12])
         ax[0, zbin].set_yticks([-2, -1, 0, 1, 2])
         ax[0, zbin].set_xlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+
+        # ridge line of star-forming galaxies, i.e. above the quench line
+        sf = unmerged & (logsfr_100Myr > _quench_line(logsm_surv, z_med))
+        logsfr_weighted_mode = _get_logsfr_weighted_mode(
+            logsm_bins, logsm_surv[sf], logsfr_100Myr[sf], gal_weight[sf]
+        )
+        ax[0, zbin].plot(
+            logsm_bin_centers,
+            logsfr_weighted_mode,
+            c="black",
+            alpha=0.8,
+            lw=1.5,
+            label="SFMS ridge",
+        )
 
         # -- row 1: SFR vs halo mass --
         hb_halo = ax[1, zbin].hexbin(
