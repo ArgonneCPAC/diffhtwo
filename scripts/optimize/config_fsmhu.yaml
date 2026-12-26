@@ -7,31 +7,18 @@ start_fit_type: "all"
 fit_runid: "runtestuv"
 fit_type: "all"
 
-feniks:
-  num_halos: 100
-
-sdss:
-  num_halos: 100
-
-minerva:
-  num_halos: 100
-  apply_igm: True
-
 hizels:
-  num_halos: 100
-  logHa_flux_limit: -15.9
-  logLHa_halo_limit: 40.0
-
-uv:
-  num_halos: 100
+  logHa_flux_limit: -17.5
+  logLHa_halo_limit: 40.5
 
 w_feniks: 1.
 w_sdss: 1.
 w_minerva: 1.
 w_hizels: 100.
-w_uv: 1.
+w_uv: 30.
 
-lgmp_min: 11.0
+num_halos: 100
+lgmp_min: 10.0
 lgmp_max: 15.0
 
 epoch:
