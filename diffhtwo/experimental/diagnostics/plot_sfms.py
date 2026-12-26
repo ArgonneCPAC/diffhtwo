@@ -1,11 +1,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
+from scipy.ndimage import gaussian_filter1d
 
 from diffhtwo.experimental.defaults import COSMO
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
 
 # from ..utils import weighted_percentiles
@@ -82,6 +83,26 @@ def _quench_line(lgsm, z):
     return lgsfr
 
 
+def _get_logsfr_weighted_mode(logsm_bins, logsm, logsfr, weight, d_sfr=0.05, sig=0.1):
+    """Ridge line: peak of the weighted logsfr histogram in each logsm bin,
+    smoothed by sig dex. NaN for bins with less than 50 galaxies."""
+    logsfr_bins = np.arange(-4, 4 + d_sfr, d_sfr)
+    logsfr_bin_centers = (logsfr_bins[:-1] + logsfr_bins[1:]) / 2
+
+    logsfr_weighted_mode = []
+    for b in range(0, len(logsm_bins) - 1):
+        in_bin = (logsm > logsm_bins[b]) & (logsm <= logsm_bins[b + 1])
+
+        if in_bin.sum() > 50:
+            hist, _ = np.histogram(logsfr[in_bin], logsfr_bins, weights=weight[in_bin])
+            hist = gaussian_filter1d(hist, sig / d_sfr)
+            logsfr_weighted_mode.append(logsfr_bin_centers[np.argmax(hist)])
+        else:
+            logsfr_weighted_mode.append(np.nan)
+
+    return np.array(logsfr_weighted_mode)
+
+
 def plot_sfms_hexbin(
     ran_key,
     param_collection,
@@ -100,17 +121,21 @@ def plot_sfms_hexbin(
     xlim_halo = (lgmp_min, 13.2)
 
     n_z_bins = len(zbins)
-    fig, ax = plt.subplots(
-        2,
-        n_z_bins,
+    subplots_kw = dict(
         figsize=(7.1, 4.1),
         constrained_layout=True,
         gridspec_kw={"wspace": 0, "hspace": 0},
     )
+    fig_sm, ax_sm = plt.subplots(2, 4, **subplots_kw)
+    fig_halo, ax_halo = plt.subplots(2, 4, **subplots_kw)
+    # row 0: stellar mass figure, row 1: halo mass figure
+    ax = np.stack([ax_sm.flatten(), ax_halo.flatten()])
 
     labelsize = 9
     fontsize = 10
     logsm_arr = np.arange(8, 12, 0.1)
+    logsm_bins = np.arange(8, 12.25, 0.25)
+    logsm_bin_centers = (logsm_bins[:-1] + logsm_bins[1:]) / 2
     gridsize = (70, 60)
 
     hb_sm_row, hb_halo_row = [], []
@@ -137,7 +162,7 @@ def plot_sfms_hexbin(
         )
 
         logsfr_100Myr = get_logsfr_tau(phot_data, lc_data, ssp_data)
-        logsm_obs = phot_data.logsm_obs
+        logsm_surv = phot_data.logsm_surv
         logmp_obs = lc_data.logmp_obs
         p_merge = phot_data.p_merge
 
@@ -150,10 +175,11 @@ def plot_sfms_hexbin(
         z_med = np.median(zbins[zbin])
         logsfms_leja22 = get_leja22_sfms_at_z(z_med, logsm_arr)
         ax[0, zbin].set_title(r"$z = $" + str(z_med))
+        ax[1, zbin].set_title(r"$z = $" + str(z_med))
 
         # -- row 0: SFR vs stellar mass --
         hb_sm = ax[0, zbin].hexbin(
-            logsm_obs[unmerged],
+            logsm_surv[unmerged],
             logsfr_100Myr[unmerged],
             C=gal_weight[unmerged],
             reduce_C_function=reduce_C_function,
@@ -163,15 +189,17 @@ def plot_sfms_hexbin(
         )
         hb_sm_row.append(hb_sm)
 
-        ax[0, zbin].plot(
-            logsm_arr,
-            logsfms_leja22,
-            c="black",
-            alpha=0.8,
-            ls="--",
-            lw=1.5,
-            label="Leja+22 SFMS",
-        )
+        # Leja+22 is only calibrated to z~3
+        if z_med <= 3:
+            ax[0, zbin].plot(
+                logsm_arr,
+                logsfms_leja22,
+                c="black",
+                alpha=0.8,
+                ls="--",
+                lw=1.5,
+                label="Leja+22 SFMS",
+            )
 
         ax[0, zbin].plot(
             logsm_arr,
@@ -187,6 +215,20 @@ def plot_sfms_hexbin(
         ax[0, zbin].set_xticks([8, 9, 10, 11, 12])
         ax[0, zbin].set_yticks([-2, -1, 0, 1, 2])
         ax[0, zbin].set_xlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+
+        # ridge line of star-forming galaxies, i.e. above the quench line
+        sf = unmerged & (logsfr_100Myr > _quench_line(logsm_surv, z_med))
+        logsfr_weighted_mode = _get_logsfr_weighted_mode(
+            logsm_bins, logsm_surv[sf], logsfr_100Myr[sf], gal_weight[sf]
+        )
+        ax[0, zbin].plot(
+            logsm_bin_centers,
+            logsfr_weighted_mode,
+            c="black",
+            alpha=0.8,
+            lw=1.5,
+            label="SFMS ridge",
+        )
 
         # -- row 1: SFR vs halo mass --
         hb_halo = ax[1, zbin].hexbin(
@@ -207,6 +249,11 @@ def plot_sfms_hexbin(
         ax[1, zbin].set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
 
         for row in range(2):
+            ax[row, zbin].set_ylabel(
+                r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])",
+                fontsize=fontsize,
+            )
+            ax[row, zbin].label_outer()
             ax[row, zbin].minorticks_on()
             ax[row, zbin].tick_params(
                 which="major",
@@ -235,8 +282,8 @@ def plot_sfms_hexbin(
     for h in hb_halo_row:
         h.set_norm(norm_halo)
 
-    handles, labels = ax[0, -1].get_legend_handles_labels()
-    fig.legend(
+    handles, labels = ax[0, 0].get_legend_handles_labels()
+    fig_sm.legend(
         handles,
         labels,
         loc="outside upper center",
@@ -247,21 +294,17 @@ def plot_sfms_hexbin(
         handletextpad=0.4,
         columnspacing=1.0,
     )
-    ax[0, 0].set_ylabel(
-        r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])", fontsize=fontsize
-    )
-    ax[1, 0].set_ylabel(
-        r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])", fontsize=fontsize
-    )
 
-    fig.colorbar(hb_sm_row[-1], ax=ax[0, -1])
-    fig.colorbar(hb_halo_row[-1], ax=ax[1, -1])
+    fig_sm.colorbar(hb_sm_row[-1], ax=ax_sm)
+    fig_halo.colorbar(hb_halo_row[-1], ax=ax_halo)
 
-    fig.savefig(savedir + "/" + run_label + "_sfr_mass_hexbin.png", dpi=600)
+    fig_sm.savefig(savedir + "/" + run_label + "_sfr_mstar_hexbin.png", dpi=600)
+    fig_halo.savefig(savedir + "/" + run_label + "_sfr_mhalo_hexbin.png", dpi=600)
 
     if plt_show:
         plt.show()
-    plt.close()
+    plt.close(fig_sm)
+    plt.close(fig_halo)
 
 
 a = np.array([0.03746, 0.3448, -0.1156])

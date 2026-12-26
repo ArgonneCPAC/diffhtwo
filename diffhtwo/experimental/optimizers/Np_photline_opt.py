@@ -17,6 +17,7 @@ from jax.example_libraries import optimizers as jax_opt
 
 from ..loss_kernels.emline_loss import _loss_emline_kern_multi_line_multi_z
 from ..loss_kernels.phot_loss import _loss_phot_kern_2d_multiz
+from ..loss_kernels.uv_loss import _loss_uv_kern_multiz
 
 _L_pk = (
     None,
@@ -36,6 +37,7 @@ _loss_and_grad_emline_kern_multi_line_multi_z = jjit(
 )
 
 _loss_and_grad_phot_kern_2d_multiz = jjit(value_and_grad(_loss_phot_kern_2d_multiz))
+_loss_and_grad_uv_kern_multiz = jjit(value_and_grad(_loss_uv_kern_multiz))
 
 
 @partial(jjit, static_argnames=["n_steps", "step_size"])
@@ -175,7 +177,7 @@ def fit_sdss_feniks_hizels(
 
 
 @partial(jjit, static_argnames=["n_steps", "step_size"])
-def fit_fsmh(
+def fit_fsmhu(
     u_theta_init,
     trainable,
     sed_key,
@@ -183,19 +185,25 @@ def fit_fsmh(
     feniks_fitting_data,
     minerva_fitting_data,
     hizels_fitting_data,
+    uv_fitting_data,
     n_steps=2,
     step_size=1e-2,
     w_feniks=1.0,
     w_sdss=1.0,
     w_minerva=1.0,
     w_hizels=100.0,
+    w_uv=1.0,
 ):
     opt_init, opt_update, get_params = jax_opt.adam(step_size)
     opt_state = opt_init(u_theta_init)
 
-    sdss_sed_key, feniks_sed_key, minerva_sed_key, hizels_sed_key = jran.split(
-        sed_key, 4
-    )
+    (
+        sdss_sed_key,
+        feniks_sed_key,
+        minerva_sed_key,
+        hizels_sed_key,
+        uv_sed_key,
+    ) = jran.split(sed_key, 5)
 
     def _opt_update(opt_state, i):
         u_theta = get_params(opt_state)
@@ -221,16 +229,23 @@ def fit_fsmh(
             hizels_fitting_data,
         )
 
+        loss_uv, grad_uv = _loss_and_grad_uv_kern_multiz(
+            u_theta,
+            uv_sed_key,
+            uv_fitting_data,
+        )
+
         loss_feniks = w_feniks * loss_feniks
         loss_sdss = w_sdss * loss_sdss
         loss_minerva = w_minerva * loss_minerva
         loss_hizels = w_hizels * loss_hizels
-        loss = loss_feniks + loss_sdss + loss_minerva + loss_hizels
+        loss_uv = w_uv * loss_uv
+        loss = loss_feniks + loss_sdss + loss_minerva + loss_hizels + loss_uv
 
         grads = tuple(
-            w_feniks * gf + w_sdss * gs + w_minerva * gm + w_hizels * gh
-            for gf, gs, gm, gh in zip(
-                grad_feniks, grad_sdss, grad_minerva, grad_hizels
+            w_feniks * gf + w_sdss * gs + w_minerva * gm + w_hizels * gh + w_uv * gu
+            for gf, gs, gm, gh, gu in zip(
+                grad_feniks, grad_sdss, grad_minerva, grad_hizels, grad_uv
             )
         )
         # set grads for untrainable params to 0.0
@@ -239,7 +254,14 @@ def fit_fsmh(
         )
 
         opt_state = opt_update(i, grads, opt_state)
-        return opt_state, (loss, loss_feniks, loss_sdss, loss_minerva, loss_hizels)
+        return opt_state, (
+            loss,
+            loss_feniks,
+            loss_sdss,
+            loss_minerva,
+            loss_hizels,
+            loss_uv,
+        )
 
     opt_state, (
         loss_hist,
@@ -247,6 +269,7 @@ def fit_fsmh(
         loss_sdss_hist,
         loss_minerva_hist,
         loss_hizels_hist,
+        loss_uv_hist,
     ) = lax.scan(_opt_update, opt_state, jnp.arange(n_steps))
     u_theta_fit = get_params(opt_state)
     return (
@@ -255,5 +278,6 @@ def fit_fsmh(
         loss_sdss_hist,
         loss_minerva_hist,
         loss_hizels_hist,
+        loss_uv_hist,
         u_theta_fit,
     )

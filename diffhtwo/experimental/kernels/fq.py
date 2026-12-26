@@ -8,7 +8,7 @@ def is_quenched(ssfr, t_obs, criterion="redshift-dependent ssfr cut"):
 
 
 def get_fq_sm(
-    logsm_obs,
+    logsm_surv,
     logsfr_obs,
     lc_data,
     phot_data,
@@ -27,11 +27,11 @@ def get_fq_sm(
 
     unmerged = p_merge < 0.5
 
-    logsm_obs = logsm_obs[sel & unmerged]
+    logsm_surv = logsm_surv[sel & unmerged]
     logsfr_obs = logsfr_obs[sel & unmerged]
     gal_weight = gal_weight[sel & unmerged]
 
-    logssfr_obs = logsfr_obs - logsm_obs
+    logssfr_obs = logsfr_obs - logsm_surv
     ssfr_obs = 10**logssfr_obs
 
     t_obs_gyr = lc_data.t_obs[sel & unmerged]
@@ -40,10 +40,10 @@ def get_fq_sm(
     quenched = is_quenched(ssfr_obs, t_obs_yr)
 
     fq_list = []
-    logsm_bins = np.arange(logsm_obs.min(), logsm_obs.max() + d_sm, d_sm)
+    logsm_bins = np.arange(logsm_surv.min(), logsm_surv.max() + d_sm, d_sm)
     logsm_bin_centers = (logsm_bins[:-1] + logsm_bins[1:]) / 2
     for b in range(0, len(logsm_bins) - 1):
-        in_bin = (logsm_obs >= logsm_bins[b]) & (logsm_obs < logsm_bins[b + 1])
+        in_bin = (logsm_surv >= logsm_bins[b]) & (logsm_surv < logsm_bins[b + 1])
 
         if gal_weight[in_bin].sum() > 0.0:
             f_q = gal_weight[quenched & in_bin].sum() / gal_weight[in_bin].sum()
@@ -57,7 +57,7 @@ def get_fq_sm(
 
 
 def get_fq_hm(
-    logsm_obs,
+    logsm_surv,
     logsfr_obs,
     lc_data,
     phot_data,
@@ -77,11 +77,11 @@ def get_fq_hm(
     unmerged = p_merge < 0.5
 
     logmp_obs = lc_data.logmp_obs[sel & unmerged]
-    logsm_obs = logsm_obs[sel & unmerged]
+    logsm_surv = logsm_surv[sel & unmerged]
     logsfr_obs = logsfr_obs[sel & unmerged]
     gal_weight = gal_weight[sel & unmerged]
 
-    logssfr_obs = logsfr_obs - logsm_obs
+    logssfr_obs = logsfr_obs - logsm_surv
     ssfr_obs = 10**logssfr_obs
 
     t_obs_gyr = lc_data.t_obs[sel & unmerged]

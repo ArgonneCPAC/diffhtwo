@@ -1,6 +1,7 @@
-model_drn: /Users/kumail/diffdir/fits/run417
-model_nickname: run417_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run417/diagnostic_plots/all
+model_drn: /Users/kumail/diffdir/fits/run421
+inference_drn: /Users/kumail/diffdir/inference/run421
+model_nickname: run421_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run421/diagnostic_plots/all
 
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -13,6 +14,7 @@ cosmos20_drn: /Users/kumail/diffdir/COSMOS20
 dsps_drn: /Users/kumail/diffdir/COSMOS20/portal.nersc.gov/project/hacc/aphearin/DSPS_data
 ssp_file: /Users/kumail/diffdir/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5
 um_drn: /Users/kumail/diffdir/umachine-dr1-smhm
+um_scatter_drn: /Users/kumail/umachine-dr1/data/smhm/median_raw
 
 frac_ex_situ_lit_drn: /Users/kumail/diffdir/ex_situ_frac_lit
 fq_drn: /Users/kumail/diffdir/fq_lit
@@ -21,16 +23,16 @@ q_funcs_drn: /Users/kumail/diffdir/q_funcs
 bouwens21_drn: /Users/kumail/diffdir/Bouwens+21_uvlf
 martis26_drn: /Users/kumail/diffdir/martis26_half
 covelopaz25_drn: /Users/kumail/diffdir/covelopaz25_half
-moutard20_drn: /Users/kumail/diffdir/moutard20_uvlf
+moutard20_drn: /Users/kumail/diffdir/uv
 uvcandels_drn: /Users/kumail/diffdir/uvcandels_uvlf
 kzaidi26_uds_smfs_drn: /Users/kumail/FENIKS/SMFs_w_Mostercv/DenseBasis/uds_kzaidi
 
-skip_epochs_lt: 5
+skip_epochs_lt: -1
 skip_epochs_gt: 40
 
 plot_sdss: False
 plot_feniks: False
-plot_hizels: False
+plot_hizels: True
 plot_minerva: False
 
 plot_all: True
@@ -38,11 +40,11 @@ plot_all: True
 num_halos : 5000
 sky_area_degsq: 1
 
-lgmp_min: 10.5
+lgmp_min: 10.0
 lgmp_max: 15.0
 
-logHa_flux_limit: -16.5
-logLHa_halo_limit: 38.0
+logHa_flux_limit: -17.5
+logLHa_halo_limit: 40.5
 
 defaults:
   diffstarpop: False
@@ -51,10 +53,10 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: False
+  plot_app_mag_funcs: True
   plot_app_mag_pulls: False
 
-  plot_exsitu_frac_z0: False
+  plot_exsitu_frac_z0: True
 
   plot_color_contours: False
   plot_cond_colors: False
@@ -68,19 +70,19 @@ plots:
 
   plot_ha_mhalo: False
   plot_halpha_mstar: False
-  plot_halpha_lf: False
+  plot_halpha_lf: True
 
   plot_halpha_uv_ratio: False
-  plot_ha_uv_lf: False
-  
+  plot_ha_uv_lf: True
+
   plot_burst_ratio: False
   plot_fburst_mh_z: False
   plot_fburst_ha_uv: False
   
-  plot_smhm: False
+  plot_smhm: True
   plot_sfms: True
   plot_fq: False
-  plot_q_func: True
+  plot_q_func: False
   plot_smf: False
 
   plot_mag_z: False

@@ -138,7 +138,7 @@ def load_lowz_uvlf(fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOG
 
     lfs = []
     for z_min, z_max, columns in _iter_zbins(data[is_clean]):
-        M_uv, lgphi, err_lo, err_hi, _ = columns
+        M_uv, lgphi, err_lo, err_hi, *_ = columns
         dlgL, dlgphi = lit_cosmology_shifts(z_min, z_max, cosmo_params, lit_cosmo)
         phi, phi_err = _dex_to_linear(lgphi + dlgphi, err_lo, err_hi)
         lfs.append(LitLF(z_min, z_max, M_uv - 2.5 * dlgL, phi, phi_err))
@@ -273,7 +273,6 @@ def plot_halpha_lf_panels(
     covelopaz25_drn,
     param_collection,
     ssp_data_ha,
-    halpha_wave_aa,
     tcurves,
     run_label,
     savedir,
@@ -302,7 +301,6 @@ def plot_halpha_lf_panels(
         N_data=None,
         fit=False,
     )
-    line_wave_table = jnp.array([halpha_wave_aa])
 
     fig, axes = plt.subplots(
         2, 4, figsize=(7.1, 4.0), sharex=True, sharey=True, constrained_layout=True
@@ -331,7 +329,7 @@ def plot_halpha_lf_panels(
             logmp_cutoff=lgmp_min,
         )
         z_data = HaLfData(panel.z_min, panel.z_max, lc_data, lf_bins)
-        N_dusty = N_linelum2(ran_key, line_wave_table, z_data, param_collection)
+        N_dusty = N_linelum2(ran_key, z_data, param_collection)
         phi_dusty = N_dusty / lc_data.lc_tot_vol_mpc3 / dlogL
 
         # as in _uv_model, merged satellites are left out, which needs mc_merge=1
@@ -339,7 +337,6 @@ def plot_halpha_lf_panels(
             ran_key,
             lc_data,
             ssp_data_ha,
-            line_wave_table,
             *param_collection,
             mc_merge=1,
         )
@@ -394,13 +391,11 @@ def _uv_model(ran_key, lc_data, ssp_data_uv, param_collection):
     This needs mc_merge=1, which draws each satellite as either merged or not.
     """
     uv_indx = ssp_data_uv.ssp_emline_wave._fields.index("UV")
-    line_wave_table_uv = jnp.array(ssp_data_uv.ssp_emline_wave)
 
     dustfree_linelum_gal, dustfree_phot_data = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data_uv,
-        line_wave_table_uv,
         param_collection.diffstarpop_params,
         param_collection.mzr_params,
         param_collection.spspop_params,
@@ -410,7 +405,7 @@ def _uv_model(ran_key, lc_data, ssp_data_uv, param_collection):
         mc_merge=1,
     )
     phot_data, _, photline_data = mc_photline_kern_merging_wrapper(
-        ran_key, param_collection, lc_data, line_wave_table_uv, mc_merge=1
+        ran_key, param_collection, lc_data, mc_merge=1
     )
 
     unmerged = dustfree_phot_data.p_merge < 0.5
@@ -440,7 +435,11 @@ def compute_uv_lf(uv_gals, z_min, z_max, sky_area_degsq, bin_edges):
 
 def load_uv_panels(moutard20_drn, uvcandels_drn, bouwens21_drn):
     """Panels of the UV LF figure, as two lists: UV_LOWZ_BINS and UV_HIGHZ_BINS."""
-    moutard20_lfs = load_lowz_uvlf(f"{moutard20_drn}/moutard20_fuv_lf_observed.txt")
+    moutard20_lfs = [
+        lf
+        for fname in sorted(Path(moutard20_drn).glob("FUV_LF_z*.dat"))
+        for lf in load_lowz_uvlf(fname)
+    ]
     sun24_lfs = load_lowz_uvlf(
         f"{uvcandels_drn}/uvcandels_uvlf_z0.8.txt", lit_cosmo=SUN24_COSMOLOGY
     )
@@ -576,7 +575,6 @@ def plot_ha_uv_lf(
     bouwens21_drn,
     param_collection,
     ssp_data_ha,
-    halpha_wave_aa,
     ssp_data_uv,
     tcurves,
     run_label,
@@ -592,7 +590,6 @@ def plot_ha_uv_lf(
         covelopaz25_drn,
         param_collection,
         ssp_data_ha,
-        halpha_wave_aa,
         tcurves,
         run_label,
         savedir,

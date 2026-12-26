@@ -4,7 +4,7 @@ ssp_path: "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0
 start_runid: "run90"
 start_fit_type: "all"
 
-fit_runid: "runtest"
+fit_runid: "runtestuv"
 fit_type: "all"
 
 feniks:
@@ -15,19 +15,22 @@ sdss:
 
 minerva:
   num_halos: 100
-  apply_igm: True
 
 hizels:
   num_halos: 100
-  logHa_flux_limit: -15.9
-  logLHa_halo_limit: 40.0
+  logHa_flux_limit: -17.5
+  logLHa_halo_limit: 40.5
+
+uv:
+  num_halos: 100
 
 w_feniks: 1.
 w_sdss: 1.
 w_minerva: 1.
 w_hizels: 100.
+w_uv: 30.
 
-lgmp_min: 11.0
+lgmp_min: 10.0
 lgmp_max: 15.0
 
 epoch:

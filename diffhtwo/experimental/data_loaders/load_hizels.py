@@ -12,7 +12,6 @@ from ..lightcone_generators import generate_lc_data
 Hizels = namedtuple(
     "Hizels",
     [
-        "line_wave_aa",
         "lg_Lbin_edges",
         "N_data",
         "vol_Mpc3_data",
@@ -44,7 +43,6 @@ def get_hizels_data(
     ran_key,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     logflux_limit=LOGHA_FLUX_LIMIT,
     logLHa_halo_limit=LOG_LHA_HALO_LIMIT,
     num_halos=NUM_HALOS,
@@ -64,7 +62,6 @@ def get_hizels_data(
         hizels_halpha_n_gals,
     ) = get_hizels_halpha(drn, logflux_limit, logLHa_halo_limit)
 
-    line_wave_aa = [halpha_wave_aa]
     lg_Lbin_edges = [hizels_lg_halpha_Lbin_edges_data]
     N_data = [hizels_halpha_N_data]
     vol_Mpc3_data = [hizels_halpha_vol_Mpc3]
@@ -107,7 +104,6 @@ def get_hizels_data(
         lc_data.append(line_lc_data)
 
     return Hizels(
-        line_wave_aa,
         lg_Lbin_edges,
         N_data,
         vol_Mpc3_data,

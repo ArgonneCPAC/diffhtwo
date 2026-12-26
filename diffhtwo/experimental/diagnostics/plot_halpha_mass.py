@@ -1,5 +1,4 @@
 import cmocean
-import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
@@ -10,7 +9,7 @@ from matplotlib.lines import Line2D
 
 from ..kernels.lc_photline_kern import lc_photline_kern
 from ..kernels.line_dustfree import linelum_gal_dustfree
-from ..kernels.sfr_tau import burst_ratio, get_logsfr_tau
+from ..kernels.sfh_utils import burst_ratio, get_logsfr_tau
 from .plot_mag_redshift import _get_mc_is
 from .plot_uv_mass import _plot_scatter
 
@@ -23,7 +22,6 @@ def plot_halpha_mstar(
     zbins,
     ssp_data_ha,
     tcurves,
-    halpha_wave_aa,
     num_halos,
     run_label,
     savedir,
@@ -38,7 +36,7 @@ def plot_halpha_mstar(
     vmax=-8,
     plt_show=True,
 ):
-    line_wave_table = jnp.array([halpha_wave_aa])
+    assert ssp_data_ha.ssp_emline_wave._fields == ("Ba_alpha_6563",)
     n_z_bins = len(zbins)
 
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
@@ -49,7 +47,6 @@ def plot_halpha_mstar(
         num_halos,
         ssp_data_ha,
         tcurves,
-        line_wave_table,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         n_z_phot_table=n_z_phot_table,
@@ -151,7 +148,6 @@ def plot_ha_mhalo_mc(
     param_collection,
     tcurves,
     ssp_data_ha_uv,
-    line_wave_table_ha_uv,
     run_label,
     savedir,
     short_tau_myr=100,
@@ -168,6 +164,7 @@ def plot_ha_mhalo_mc(
     ncols=4,
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
+    assert ssp_data_ha_uv.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     xlim = (lgmp_min, lgmp_max)
     zbins = [
         (0.3, 0.5),
@@ -267,7 +264,6 @@ def plot_ha_mhalo_mc(
             sed_key,
             lc_data,
             ssp_data_ha_uv,
-            line_wave_table_ha_uv,
             *param_collection,
         )
         log_halpha_uv = np.log10(

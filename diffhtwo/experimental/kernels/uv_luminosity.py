@@ -60,13 +60,14 @@ def append_uv_luminosity_to_ssp_data(ssp_data):
     return ssp_data
 
 
+@jjit
 def compute_M_UV_from_L_UV(L_UV, D_10pc_in_cm=D_10pc_in_cm):
     """
     Input:
         L_UV: UV Luminosity in erg/s
     """
 
-    f_nu = L_UV / UV_FREQUENCY_HZ / (4 * np.pi * D_10pc_in_cm**2)
-    M_UV = -2.5 * np.log10(f_nu) - 48.6
+    f_nu = L_UV / UV_FREQUENCY_HZ / (4 * jnp.pi * D_10pc_in_cm**2)
+    M_UV = -2.5 * jnp.log10(f_nu) - 48.6
 
     return M_UV
