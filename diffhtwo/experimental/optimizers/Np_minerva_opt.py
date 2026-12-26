@@ -61,7 +61,6 @@ def fit_minerva(
     ran_key,
     minerva_phot,
     minerva_halpha,
-    halpha_wave_aa,
     n_steps=2,
     step_size=0.1,
     w_phot=1.0,
@@ -79,7 +78,6 @@ def fit_minerva(
         loss_halpha, grad_halpha = _loss_and_grad_emline_kern_multiz(
             u_theta,
             ran_key,
-            halpha_wave_aa,
             minerva_halpha,
         )
 

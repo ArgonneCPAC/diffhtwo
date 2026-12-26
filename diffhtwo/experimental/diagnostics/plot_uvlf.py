@@ -32,7 +32,6 @@ D_10pc_in_cm = 3.085677581491367e19
 def plot_uvlf(
     ran_key,
     param_collection,
-    line_wave_table_uv,
     ssp_data_uv,
     tcurves,
     run_label,
@@ -48,6 +47,7 @@ def plot_uvlf(
     cosmo_params=DEFAULT_COSMOLOGY,
     mc_merge=1,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     z_min, z_max = 1.5, 6.5
     zbin_edges = np.arange(z_min, z_max + 1, 1)
     z_centers = 0.5 * (zbin_edges[1:] + zbin_edges[:-1])
@@ -77,7 +77,6 @@ def plot_uvlf(
         ran_key,
         lc_data,
         ssp_data_uv,
-        line_wave_table_uv,
         param_collection.diffstarpop_params,
         param_collection.mzr_params,
         param_collection.spspop_params,
@@ -94,7 +93,6 @@ def plot_uvlf(
         ran_key,
         param_collection,
         lc_data,
-        line_wave_table_uv,
         mc_merge=mc_merge,
     )
     M_uv = compute_M_UV_from_L_UV(photline_data.linelum_gal[:, 0])

@@ -1,4 +1,3 @@
-import jax.numpy as jnp
 from jax import jit as jjit
 
 from ..kernels.N_line import N_UV
@@ -9,18 +8,15 @@ from .loss_functions import negbinom_nll
 @jjit
 def get_uv_loss_multiz(
     ran_key,
-    uv_wave_aa,
     data,
     param_collection,
 ):
-    line_wave_table = jnp.array([uv_wave_aa])
     uv_loss = 0.0
     for z in range(len(data)):
         z_data = data[z]
 
         N_model = N_UV(
             ran_key,
-            line_wave_table,
             z_data,
             param_collection,
         )
@@ -36,13 +32,11 @@ def get_uv_loss_multiz(
 def _loss_uv_kern_multiz(
     u_theta,
     ran_key,
-    uv_wave_aa,
     data,
 ):
     param_collection = get_param_collection_from_u_theta(u_theta)
     uv_loss_args = (
         ran_key,
-        uv_wave_aa,
         data,
         param_collection,
     )

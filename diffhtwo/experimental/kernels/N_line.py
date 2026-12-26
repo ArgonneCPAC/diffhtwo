@@ -9,7 +9,6 @@ from .uv_luminosity import compute_M_UV_from_L_UV
 @jjit
 def N_linelum(
     ran_key,
-    line_wave_table,
     lg_Lbin_edges,
     lc_data,
     param_collection,
@@ -22,7 +21,6 @@ def N_linelum(
         ran_key,
         param_collection,
         lc_data,
-        line_wave_table,
     )
 
     gal_weight = lc_data.cen_weight * lc_data.sat_weight
@@ -74,7 +72,6 @@ def N_linelum(
 @jjit
 def N_UV(
     ran_key,
-    line_wave_table,
     z_data,
     param_collection,
 ):
@@ -86,7 +83,6 @@ def N_UV(
         ran_key,
         param_collection,
         z_data.lc_data,
-        line_wave_table,
     )
 
     gal_weight = z_data.lc_data.cen_weight * z_data.lc_data.sat_weight
@@ -133,7 +129,6 @@ def N_UV(
 @jjit
 def N_linelum2(
     ran_key,
-    line_wave_table,
     z_data,
     param_collection,
 ):
@@ -145,7 +140,6 @@ def N_linelum2(
         ran_key,
         param_collection,
         z_data.lc_data,
-        line_wave_table,
     )
 
     gal_weight = z_data.lc_data.cen_weight * z_data.lc_data.sat_weight

@@ -24,7 +24,6 @@ def plot_uv_mstar(
     zbins,
     ssp_data_uv,
     tcurves,
-    line_wave_table_uv,
     num_halos,
     run_label,
     savedir,
@@ -41,6 +40,7 @@ def plot_uv_mstar(
     nrows=2,
     ncols=4,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     n_z_bins = len(zbins)
     assert n_z_bins <= nrows * ncols
 
@@ -52,7 +52,6 @@ def plot_uv_mstar(
         num_halos,
         ssp_data_uv,
         tcurves,
-        line_wave_table_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         n_z_phot_table=n_z_phot_table,
@@ -157,7 +156,6 @@ def plot_uv_mstar_density(
     zbins,
     ssp_data_uv,
     tcurves,
-    line_wave_table_uv,
     num_halos,
     run_label,
     savedir,
@@ -173,6 +171,7 @@ def plot_uv_mstar_density(
     nrows=2,
     ncols=4,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     n_z_bins = len(zbins)
     assert n_z_bins <= nrows * ncols
 
@@ -184,7 +183,6 @@ def plot_uv_mstar_density(
         num_halos,
         ssp_data_uv,
         tcurves,
-        line_wave_table_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         n_z_phot_table=n_z_phot_table,
@@ -270,7 +268,6 @@ def plot_uv_mhalo_density(
     zbins,
     ssp_data_uv,
     tcurves,
-    line_wave_table_uv,
     num_halos,
     run_label,
     savedir,
@@ -286,6 +283,7 @@ def plot_uv_mhalo_density(
     nrows=2,
     ncols=4,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     n_z_bins = len(zbins)
     assert n_z_bins <= nrows * ncols
 
@@ -313,7 +311,6 @@ def plot_uv_mhalo_density(
             num_halos,
             ssp_data_uv,
             tcurves,
-            line_wave_table_uv,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
             n_z_phot_table=n_z_phot_table,
@@ -430,7 +427,6 @@ def plot_uv_mhalo_mc(
     param_collection,
     tcurves,
     ssp_data_ha_uv,
-    line_wave_table_ha_uv,
     run_label,
     savedir,
     short_tau_myr=300,
@@ -447,6 +443,7 @@ def plot_uv_mhalo_mc(
     ncols=4,
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
+    assert ssp_data_ha_uv.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     xlim = (lgmp_min, lgmp_max)
     zbins = [
         (0.3, 0.5),
@@ -546,7 +543,6 @@ def plot_uv_mhalo_mc(
             sed_key,
             lc_data,
             ssp_data_ha_uv,
-            line_wave_table_ha_uv,
             *param_collection,
         )
         log_halpha_uv = np.log10(
@@ -734,7 +730,6 @@ def plot_uv_scatter_mhalo(
     zbins,
     ssp_data_uv,
     tcurves,
-    line_wave_table_uv,
     num_halos,
     run_label,
     savedir,
@@ -746,6 +741,7 @@ def plot_uv_scatter_mhalo(
     nrows=2,
     ncols=4,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     n_z_bins = len(zbins)
     assert n_z_bins <= nrows * ncols
 
@@ -786,7 +782,6 @@ def plot_uv_scatter_mhalo(
             num_halos,
             ssp_data_uv,
             tcurves,
-            line_wave_table_uv,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
             n_z_phot_table=n_z_phot_table,
@@ -911,7 +906,6 @@ def plot_uv_pdf_burst_baselines(
     zbins,
     ssp_data_uv,
     tcurves,
-    line_wave_table_uv,
     num_halos,
     run_label,
     savedir,
@@ -927,6 +921,7 @@ def plot_uv_pdf_burst_baselines(
     nrows=2,
     ncols=4,
 ):
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     n_z_bins = len(zbins)
     assert n_z_bins <= nrows * ncols
 
@@ -970,7 +965,6 @@ def plot_uv_pdf_burst_baselines(
             num_halos,
             ssp_data_uv,
             tcurves,
-            line_wave_table_uv,
             lgmp_min=lgmp_min,
             lgmp_max=lgmp_max,
             n_z_phot_table=n_z_phot_table,

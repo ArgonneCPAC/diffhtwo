@@ -1,4 +1,3 @@
-import jax.numpy as jnp
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
@@ -42,7 +41,6 @@ def plot_halpha_minerva(
     halpha_drn,
     param_collection,
     ssp_data_halpha,
-    halpha_wave_aa,
     run_label,
     savedir,
     num_halos=150,
@@ -50,7 +48,6 @@ def plot_halpha_minerva(
     lgmp_max=15.0,
     plt_show=True,
 ):
-    line_wave_table = jnp.array([halpha_wave_aa])
     minerva_halpha = get_minerva_halpha(
         halpha_drn,
         ran_key,
@@ -80,7 +77,6 @@ def plot_halpha_minerva(
 
         N_model = N_linelum2(
             ran_key,
-            line_wave_table,
             z_data,
             param_collection,
         )
@@ -178,7 +174,6 @@ def plot_halpha(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -193,7 +188,6 @@ def plot_halpha(
         ran_key,
         ssp_data,
         tcurves,
-        halpha_wave_aa,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         logflux_limit=LOGHA_FLUX_LIMIT,
@@ -203,7 +197,6 @@ def plot_halpha(
         ran_key,
         ssp_data,
         tcurves,
-        halpha_wave_aa,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         logflux_limit=logHa_flux_limit_fit,
@@ -232,7 +225,6 @@ def plot_halpha(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],
@@ -430,7 +422,6 @@ def plot_halpha_ltd(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -445,7 +436,6 @@ def plot_halpha_ltd(
         ran_key,
         ssp_data,
         tcurves,
-        halpha_wave_aa,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         logflux_limit=logHa_flux_limit_fit,
@@ -468,7 +458,6 @@ def plot_halpha_ltd(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],
@@ -606,7 +595,6 @@ def plot_halpha_ms_q_burst(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -629,7 +617,6 @@ def plot_halpha_ms_q_burst(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],
@@ -745,7 +732,6 @@ def plot_halpha_ssfr(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -772,7 +758,6 @@ def plot_halpha_ssfr(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],
@@ -893,7 +878,6 @@ def plot_halpha_sfr(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -922,7 +906,6 @@ def plot_halpha_sfr(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],
@@ -1040,7 +1023,6 @@ def plot_halpha_sfr_single_z(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -1069,7 +1051,6 @@ def plot_halpha_sfr_single_z(
     _res = get_halpha_LF_q_ms_burst(
         ran_key,
         param_collection,
-        halpha_wave_aa,
         hizels.lg_Lbin_edges[0][i],
         hizels.z[0][i],
         hizels.dz[0][i],
@@ -1185,7 +1166,6 @@ def plot_halpha_insitu_exsitu(
     param_collection,
     ssp_data,
     tcurves,
-    halpha_wave_aa,
     model_nickname,
     savedir,
     num_halos=100,
@@ -1204,7 +1184,6 @@ def plot_halpha_insitu_exsitu(
         _res = get_halpha_LF_q_ms_burst(
             ran_key,
             param_collection,
-            halpha_wave_aa,
             hizels.lg_Lbin_edges[0][i],
             hizels.z[0][i],
             hizels.dz[0][i],

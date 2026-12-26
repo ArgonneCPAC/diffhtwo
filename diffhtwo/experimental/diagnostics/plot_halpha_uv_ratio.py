@@ -23,7 +23,6 @@ def plot_halpha_uv_ratio(
     z_min,
     z_max,
     param_collection,
-    line_wave_table,
     ssp_data,
     tcurves,
     run_label,
@@ -35,6 +34,7 @@ def plot_halpha_uv_ratio(
     num_halos=1000,
     plt_show=True,
 ):
+    assert ssp_data.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     z_phot_table = 10 ** jnp.linspace(
         jnp.log10(z_min), jnp.log10(z_max), n_z_phot_table
     )
@@ -56,7 +56,6 @@ def plot_halpha_uv_ratio(
         ran_key,
         lc_data,
         ssp_data,
-        line_wave_table,
         *param_collection,
     )
 
@@ -157,7 +156,6 @@ def plot_halpha_uv_ratio_mass_z(
     z_min,
     z_max,
     param_collection,
-    line_wave_table,
     ssp_data,
     tcurves,
     run_label,
@@ -170,6 +168,7 @@ def plot_halpha_uv_ratio_mass_z(
     threshold=1e-6,
     plt_show=True,
 ):
+    assert ssp_data.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     labelsize = 11
     legendsize = 10
     z_phot_table = 10 ** jnp.linspace(jnp.log10(z_min), jnp.log10(z_max), 15)
@@ -190,7 +189,6 @@ def plot_halpha_uv_ratio_mass_z(
         ran_key,
         lc_data,
         ssp_data,
-        line_wave_table,
         *param_collection,
     )
 

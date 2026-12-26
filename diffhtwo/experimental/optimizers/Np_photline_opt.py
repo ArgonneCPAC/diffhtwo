@@ -185,7 +185,6 @@ def fit_fsmhu(
     feniks_fitting_data,
     minerva_fitting_data,
     hizels_fitting_data,
-    uv_wave_aa,
     uv_fitting_data,
     n_steps=2,
     step_size=1e-2,
@@ -233,7 +232,6 @@ def fit_fsmhu(
         loss_uv, grad_uv = _loss_and_grad_uv_kern_multiz(
             u_theta,
             uv_sed_key,
-            uv_wave_aa,
             uv_fitting_data,
         )
 

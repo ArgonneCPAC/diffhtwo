@@ -18,7 +18,6 @@ def lc_photline_kern(
     num_halos,
     ssp_data,
     tcurves,
-    line_wave_table,
     lgmp_min=10.5,
     lgmp_max=15.0,
     lc_sky_area_degsq=1000,
@@ -47,7 +46,6 @@ def lc_photline_kern(
         ran_key,
         param_collection,
         lc_data,
-        line_wave_table,
         mc_merge=mc_merge,
     )
     (phot_data, phot_randoms, photline_data) = _res
@@ -64,11 +62,11 @@ def mc_photline_kern_merging_wrapper(
     ran_key,
     param_collection,
     lc_data,
-    line_wave_table,
     cosmo_params=DEFAULT_COSMOLOGY,
     fb=FB,
     mc_merge=0,
 ):
+    line_wave_table = jnp.array(lc_data.ssp_data.ssp_emline_wave)
     _res = plk._mc_photline_kern_merging(
         ran_key,
         lc_data.z_obs,

@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 
 import jax
-import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
 import yaml
@@ -84,13 +83,11 @@ if __name__ == "__main__":
     # get ssp data
     ssp_data = load_ssp_templates(fn=ssp_filename)
     ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
-    halpha_wave_aa = jnp.array(ssp_data.ssp_emline_wave[0])
 
     # get ssp data for uv
     ssp_data_uv = load_ssp_templates(fn=ssp_filename)
     ssp_data_uv = append_uv_luminosity_to_ssp_data(ssp_data_uv)
     ssp_data_uv = lemi.get_subset_emline_data(ssp_data_uv, ["UV"])
-    uv_wave_aa = jnp.array(ssp_data_uv.ssp_emline_wave[0])
 
     # fit dirs
     fit_save_drn = cfg["base_path"] + "/fits/" + cfg["fit_runid"] + "/"
@@ -227,7 +224,6 @@ if __name__ == "__main__":
             hizels_lc_key,
             ssp_data,
             feniks_fitting_data.filter_info.tcurves,
-            halpha_wave_aa,
             logflux_limit=cfg["hizels"]["logHa_flux_limit"],
             logLHa_halo_limit=cfg["hizels"]["logLHa_halo_limit"],
             num_halos=cfg["hizels"]["num_halos"],
@@ -262,7 +258,6 @@ if __name__ == "__main__":
             feniks_fitting_data,
             minerva_fitting_data,
             hizels_fitting_data,
-            uv_wave_aa,
             uv_fitting_data,
             n_steps=cfg["epoch"]["n_steps"],
             step_size=cfg["epoch"]["step_size"],

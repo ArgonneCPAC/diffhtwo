@@ -17,7 +17,6 @@ def linelum_gal_dustfree(
     ran_key,
     lc_data,
     ssp_data,
-    line_wave_table,
     diffstarpop_params,
     mzr_params,
     spspop_params,
@@ -28,6 +27,7 @@ def linelum_gal_dustfree(
     fb=FB,
     mc_merge=1,
 ):
+    line_wave_table = jnp.array(ssp_data.ssp_emline_wave)
     upid = jnp.where(lc_data.is_central == 1, -1, lc_data.halo_indx)
     lgmu_infall = lc_data.logmp_infall - lc_data.logmhost_infall
     gyr_since_infall = lc_data.t_obs - lc_data.t_infall

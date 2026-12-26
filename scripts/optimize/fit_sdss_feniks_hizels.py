@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 
 import jax
-import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
 import yaml
@@ -64,7 +63,6 @@ if __name__ == "__main__":
 
     ssp_data = load_ssp_templates(fn=ssp_filename)
     ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
-    halpha_wave_aa = jnp.array(ssp_data.ssp_emline_wave[0])
 
     fit_save_drn = cfg["base_path"] + "/fits/" + cfg["fit_runid"] + "/"
     fit_diagnostics_save_drn = (
@@ -177,7 +175,6 @@ if __name__ == "__main__":
             hizels_lc_key,
             ssp_data,
             feniks_fitting_data.filter_info.tcurves,
-            halpha_wave_aa,
             logflux_limit=cfg["hizels"]["logHa_flux_limit"],
             logLHa_halo_limit=cfg["hizels"]["logLHa_halo_limit"],
             num_halos=cfg["hizels"]["num_halos"],

@@ -2,7 +2,6 @@ import argparse
 import os
 from pathlib import Path
 
-import jax.numpy as jnp
 import numpy as np
 import yaml
 from diffsky.param_utils.load_calib_params import load_param_collection
@@ -135,6 +134,7 @@ if __name__ == "__main__":
     minerva_halpha_drn = cfg["minerva_halpha_drn"]
 
     um_drn = cfg["um_drn"]
+    um_scatter_drn = cfg["um_scatter_drn"]
     frac_ex_situ_lit_drn = cfg["frac_ex_situ_lit_drn"]
     fq_drn = cfg["fq_drn"]
     um_fq_drn = cfg["um_fq_drn"]
@@ -214,14 +214,11 @@ if __name__ == "__main__":
         # ssp data_ha
         ssp_data_ha = load_ssp_templates(fn=ssp_filename)
         ssp_data_ha = lemi.get_subset_emline_data(ssp_data_ha, ["Ba_alpha_6563"])
-        halpha_wave_aa = ssp_data_ha.ssp_emline_wave[0]
-        line_wave_table_ha = jnp.array(ssp_data_ha.ssp_emline_wave)
 
         # ssp data_uv
         ssp_data_uv = load_ssp_templates(fn=ssp_filename)
         ssp_data_uv = append_uv_luminosity_to_ssp_data(ssp_data_uv)
         ssp_data_uv = lemi.get_subset_emline_data(ssp_data_uv, ["UV"])
-        line_wave_table_uv = jnp.array(ssp_data_uv.ssp_emline_wave)
 
         # ssp data_ha_uv
         ssp_data_ha_uv = load_ssp_templates(fn=ssp_filename)
@@ -229,7 +226,6 @@ if __name__ == "__main__":
         ssp_data_ha_uv = lemi.get_subset_emline_data(
             ssp_data_ha_uv, ["Ba_alpha_6563", "UV"]
         )
-        line_wave_table_ha_uv = jnp.array(ssp_data_ha_uv.ssp_emline_wave)
 
         ran_key = jran.key(0)
 
@@ -515,7 +511,6 @@ if __name__ == "__main__":
                     param_collection_fit,
                     sdss.filter_info.tcurves,
                     ssp_data_ha_uv,
-                    line_wave_table_ha_uv,
                     run_label,
                     fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
@@ -531,7 +526,6 @@ if __name__ == "__main__":
                 # plot_uvlf(
                 #     ran_key,
                 #     param_collection_fit,
-                #     line_wave_table_uv,
                 #     ssp_data_uv,
                 #     sdss.filter_info.tcurves,
                 #     run_label,
@@ -575,7 +569,6 @@ if __name__ == "__main__":
                     zbins_uv,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
-                    line_wave_table_uv,
                     num_halos * int(len(zbins_uv) / 2),
                     run_label,
                     fit_diagnostics_save_drn,
@@ -590,7 +583,6 @@ if __name__ == "__main__":
                     zbins_uv,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
-                    line_wave_table_uv,
                     num_halos * int(len(zbins_uv) / 2),
                     run_label,
                     fit_diagnostics_save_drn,
@@ -605,7 +597,6 @@ if __name__ == "__main__":
                     zbins_uv,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
-                    line_wave_table_uv,
                     num_halos,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -620,7 +611,6 @@ if __name__ == "__main__":
                     param_collection_fit,
                     sdss.filter_info.tcurves,
                     ssp_data_ha_uv,
-                    line_wave_table_ha_uv,
                     run_label,
                     fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
@@ -649,7 +639,6 @@ if __name__ == "__main__":
                 #     zbins_uv,
                 #     ssp_data_uv,
                 #     sdss.filter_info.tcurves,
-                #     line_wave_table_uv,
                 #     num_halos,
                 #     run_label,
                 #     fit_diagnostics_save_drn,
@@ -664,7 +653,6 @@ if __name__ == "__main__":
                     zbins_uv,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
-                    line_wave_table_uv,
                     num_halos,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -681,7 +669,6 @@ if __name__ == "__main__":
                     0.5,
                     1.0,
                     ssp_data_uv,
-                    line_wave_table_uv,
                     sdss.filter_info.tcurves,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -694,7 +681,6 @@ if __name__ == "__main__":
                     2.0,
                     3.0,
                     ssp_data_uv,
-                    line_wave_table_uv,
                     sdss.filter_info.tcurves,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -707,7 +693,6 @@ if __name__ == "__main__":
                     4.0,
                     6.0,
                     ssp_data_uv,
-                    line_wave_table_uv,
                     sdss.filter_info.tcurves,
                     run_label,
                     fit_diagnostics_save_drn,
@@ -727,7 +712,6 @@ if __name__ == "__main__":
                     cfg["bouwens21_drn"],
                     param_collection_fit,
                     ssp_data_ha,
-                    halpha_wave_aa,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
                     run_label,
@@ -780,6 +764,7 @@ if __name__ == "__main__":
                     run_label,
                     fit_diagnostics_save_drn,
                     um_drn,
+                    um_scatter_drn,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
                     plt_show=False,
@@ -927,7 +912,6 @@ if __name__ == "__main__":
                     6.0,
                     ssp_data_ha_uv,
                     feniks.filter_info.tcurves,
-                    line_wave_table_ha_uv,
                     run_label,
                     fit_diagnostics_save_drn,
                     num_halos=num_halos,
@@ -942,7 +926,6 @@ if __name__ == "__main__":
                     6.0,
                     ssp_data_ha,
                     feniks.filter_info.tcurves,
-                    line_wave_table_ha,
                     run_label,
                     fit_diagnostics_save_drn,
                     num_halos=num_halos,
@@ -983,7 +966,6 @@ if __name__ == "__main__":
                     0.2,
                     6.0,
                     param_collection_fit,
-                    line_wave_table_ha_uv,
                     ssp_data_ha_uv,
                     feniks.filter_info.tcurves,
                     run_label,
@@ -998,7 +980,6 @@ if __name__ == "__main__":
                     0.2,
                     6.0,
                     param_collection_fit,
-                    line_wave_table_ha_uv,
                     ssp_data_ha_uv,
                     feniks.filter_info.tcurves,
                     run_label,
@@ -1144,7 +1125,6 @@ if __name__ == "__main__":
                     zbins_ha_mstar,
                     ssp_data_ha,
                     sdss.filter_info.tcurves,
-                    halpha_wave_aa,
                     num_halos * int(len(zbins_ha_mstar) / 2),
                     run_label,
                     fit_diagnostics_save_drn,
@@ -1164,7 +1144,6 @@ if __name__ == "__main__":
                 ran_key,
                 ssp_data_ha,
                 feniks.filter_info.tcurves,
-                halpha_wave_aa,
                 lgmp_min=lgmp_min,
                 lgmp_max=lgmp_max,
             )
@@ -1176,7 +1155,6 @@ if __name__ == "__main__":
                 param_collection_fit,
                 ssp_data_ha,
                 feniks.filter_info.tcurves,
-                halpha_wave_aa,
                 hizels_label,
                 fit_diagnostics_save_drn,
                 num_halos=num_halos,
@@ -1192,7 +1170,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -1210,7 +1187,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -1226,7 +1202,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -1242,7 +1217,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -1257,7 +1231,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -1273,7 +1246,6 @@ if __name__ == "__main__":
             #     param_collection_fit,
             #     ssp_data_ha,
             #     feniks.filter_info.tcurves,
-            #     halpha_wave_aa,
             #     hizels_label,
             #     fit_diagnostics_save_drn,
             #     num_halos=num_halos,
@@ -2004,7 +1976,6 @@ if __name__ == "__main__":
                     minerva_halpha_drn,
                     param_collection_fit,
                     ssp_data_ha,
-                    halpha_wave_aa,
                     run_label,
                     fit_diagnostics_save_drn,
                     num_halos=num_halos,
@@ -2022,7 +1993,6 @@ if __name__ == "__main__":
                     zbins_ha_mstar,
                     ssp_data_ha,
                     sdss.filter_info.tcurves,
-                    halpha_wave_aa,
                     num_halos * int(len(zbins_ha_mstar) / 2),
                     run_label,
                     fit_diagnostics_save_drn,

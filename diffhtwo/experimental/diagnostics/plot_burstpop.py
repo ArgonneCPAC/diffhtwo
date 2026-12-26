@@ -293,7 +293,6 @@ def plot_lgfburst_ha_uv(
     z_max,
     ssp_data,
     tcurves,
-    line_wave_table_ha_uv,
     run_label,
     savedir,
     num_halos=10000,
@@ -307,6 +306,7 @@ def plot_lgfburst_ha_uv(
     plot="cen+sat",
     plt_show=True,
 ):
+    assert ssp_data.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -315,7 +315,6 @@ def plot_lgfburst_ha_uv(
         num_halos,
         ssp_data,
         tcurves,
-        line_wave_table_ha_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=1,
@@ -467,7 +466,6 @@ def plot_lgfburst_ha(
     z_max,
     ssp_data_ha,
     tcurves,
-    line_wave_table_ha,
     run_label,
     savedir,
     num_halos=10000,
@@ -483,6 +481,7 @@ def plot_lgfburst_ha(
     plot="cen+sat",
     plt_show=True,
 ):
+    assert ssp_data_ha.ssp_emline_wave._fields == ("Ba_alpha_6563",)
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -491,7 +490,6 @@ def plot_lgfburst_ha(
         num_halos,
         ssp_data_ha,
         tcurves,
-        line_wave_table_ha,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=1,

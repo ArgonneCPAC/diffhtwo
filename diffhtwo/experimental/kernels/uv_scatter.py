@@ -102,14 +102,14 @@ def get_uv_terms(
     z_min,
     z_max,
     ssp_data_uv,
-    line_wave_table_uv,
     tcurves,
     lgmp_min=10.0,
     lgmp_max=13.0,
     num_halos=10000,
     mc_merge=1,
 ):
-    """UV must be the first line in ssp_data_uv and line_wave_table_uv"""
+    """UV must be the first line in ssp_data_uv"""
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -118,7 +118,6 @@ def get_uv_terms(
         num_halos,
         ssp_data_uv,
         tcurves,
-        line_wave_table_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=mc_merge,
@@ -145,7 +144,7 @@ def get_uv_terms(
         phot_data.logssfr_obs,
         ssp_data_uv,
         lc_data.z_obs,
-        line_wave_table_uv,
+        jnp.array(ssp_data_uv.ssp_emline_wave),
         param_collection.spspop_params.dustpop_params,
         param_collection.scatter_params,
     )
