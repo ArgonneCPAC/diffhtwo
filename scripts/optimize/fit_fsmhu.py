@@ -192,7 +192,7 @@ if __name__ == "__main__":
             feniks_drn,
             feniks_lc_key,
             ssp_data,
-            num_halos=cfg["num_halos"],
+            num_halos=cfg["feniks"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
         )
@@ -202,7 +202,7 @@ if __name__ == "__main__":
             sdss_drn,
             sdss_lc_key,
             ssp_data,
-            num_halos=cfg["num_halos"],
+            num_halos=cfg["sdss"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
         )
@@ -212,7 +212,7 @@ if __name__ == "__main__":
             minerva_drn,
             minerva_lc_key,
             ssp_data,
-            num_halos=cfg["num_halos"],
+            num_halos=cfg["minerva"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
         )
@@ -225,7 +225,7 @@ if __name__ == "__main__":
             feniks_fitting_data.filter_info.tcurves,
             logflux_limit=cfg["hizels"]["logHa_flux_limit"],
             logLHa_halo_limit=cfg["hizels"]["logLHa_halo_limit"],
-            num_halos=cfg["num_halos"],
+            num_halos=cfg["hizels"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
         )
@@ -236,7 +236,7 @@ if __name__ == "__main__":
             uv_lc_key,
             ssp_data_uv,
             feniks_fitting_data.filter_info.tcurves,
-            num_halos=cfg["num_halos"],
+            num_halos=cfg["uv"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
         )
