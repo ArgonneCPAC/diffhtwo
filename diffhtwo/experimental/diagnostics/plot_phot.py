@@ -332,7 +332,7 @@ def plot_app_mag_funcs_sdss_feniks_minerva(
         )
 
     fig.supxlabel("apparent magnitude [AB]", fontsize=fontsize)
-    fig.savefig(f"{savedir}/{run_label}_app_mag_funcs_fsm.png", dpi=400)
+    fig.savefig(f"{savedir}/{run_label}_app_mag_funcs.png", dpi=400)
 
     if plt_show:
         plt.show()
@@ -430,7 +430,7 @@ def plot_app_mag_pulls_sdss_feniks_minerva(
 
     fig.supxlabel("apparent magnitude [AB]", fontsize=10)
     fig.suptitle(rf"$f = {f}$; open triangles clipped at $\pm{ylim}$", fontsize=10)
-    fig.savefig(f"{savedir}/{run_label}_app_mag_pulls_f{f}_fsm.png", dpi=400)
+    fig.savefig(f"{savedir}/{run_label}_app_mag_pulls_f{f}.png", dpi=400)
 
     if plt_show:
         plt.show()
@@ -590,7 +590,7 @@ def plot_app_mag_funcs_sdss_feniks(
     )
 
     fig.supxlabel("apparent magnitude [AB]")
-    fig.savefig(savedir + "/" + run_label + "_app_mag_funcs.png", dpi=400)
+    fig.savefig(savedir + "/" + run_label + "_app_mag_funcs_fs.png", dpi=400)
     if plt_show:
         plt.show()
     plt.close()
