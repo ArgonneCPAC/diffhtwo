@@ -4,7 +4,7 @@ from diffsky.sed_models.ou26.lc_phot import mc_lc_phot
 from jax import random as jran
 from scipy.stats import binned_statistic
 
-from ..utils import weighted_mean_and_scatter, weighted_percentiles
+from ..utils import get_logY_weighted_median, weighted_percentiles
 from .lc_phot_kern import multiband_lc_phot_kern
 
 
@@ -64,51 +64,6 @@ def get_ex_situ_frac_median_v_sm(
     return ex_situ_frac_median
 
 
-def _get_logsm_weighted_median(logmp_bins, logmp_obs, logsm, weight):
-    logsm_weighted_l16 = []
-    logsm_weighted_median = []
-    logsm_weighted_u84 = []
-    logsm_weighted_mean = []
-    logsm_weighted_scatter = []
-    for b in range(0, len(logmp_bins) - 1):
-        in_bin = (logmp_obs > logmp_bins[b]) & (logmp_obs <= logmp_bins[b + 1])
-
-        if weight[in_bin].sum() > 20:
-            l16, median, u84 = weighted_percentiles(logsm[in_bin], weight[in_bin])
-
-            logsm_weighted_l16.append(l16)
-            logsm_weighted_median.append(median)
-            logsm_weighted_u84.append(u84)
-
-            mean, _ = weighted_mean_and_scatter(logsm[in_bin], weight[in_bin])
-            scatter = (u84 - l16) / 2
-            logsm_weighted_mean.append(mean)
-            logsm_weighted_scatter.append(scatter)
-
-        else:
-            logsm_weighted_l16.append(np.nan)
-            logsm_weighted_median.append(np.nan)
-            logsm_weighted_u84.append(np.nan)
-
-            logsm_weighted_mean.append(np.nan)
-            logsm_weighted_scatter.append(np.nan)
-
-    logsm_weighted_l16 = np.array(logsm_weighted_l16)
-    logsm_weighted_median = np.array(logsm_weighted_median)
-    logsm_weighted_u84 = np.array(logsm_weighted_u84)
-
-    logsm_weighted_mean = np.array(logsm_weighted_mean)
-    logsm_weighted_scatter = np.array(logsm_weighted_scatter)
-
-    return (
-        logsm_weighted_l16,
-        logsm_weighted_median,
-        logsm_weighted_u84,
-        logsm_weighted_mean,
-        logsm_weighted_scatter,
-    )
-
-
 def median_smhm_and_exsitu_frac(
     ran_key,
     param_collection,
@@ -150,9 +105,8 @@ def median_smhm_and_exsitu_frac(
         _,
         logsm_surv_weighted_median,
         _,
-        _,
         logsm_surv_weighted_scatter,
-    ) = _get_logsm_weighted_median(
+    ) = get_logY_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[unmerged],
         phot_data.logsm_surv[unmerged],
@@ -160,7 +114,7 @@ def median_smhm_and_exsitu_frac(
     )
 
     # cen in-situ
-    (_, logsm_obs_weighted_median_cen_in_situ, _, _, _) = _get_logsm_weighted_median(
+    (_, logsm_obs_weighted_median_cen_in_situ, _, _) = get_logY_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[lc_data.is_central == 1],
         phot_data.logsm_obs_in_situ[lc_data.is_central == 1],
@@ -168,7 +122,7 @@ def median_smhm_and_exsitu_frac(
     )
 
     # cen in+ex-situ
-    _, logsm_surv_weighted_median_cen, _, _, _ = _get_logsm_weighted_median(
+    _, logsm_surv_weighted_median_cen, _, _ = get_logY_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[lc_data.is_central == 1],
         phot_data.logsm_surv[lc_data.is_central == 1],
@@ -176,7 +130,7 @@ def median_smhm_and_exsitu_frac(
     )
 
     # sat in-situ
-    (_, logsm_obs_weighted_median_sat_in_situ, _, _, _) = _get_logsm_weighted_median(
+    (_, logsm_obs_weighted_median_sat_in_situ, _, _) = get_logY_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[lc_data.is_central != 1],
         phot_data.logsm_obs_in_situ[lc_data.is_central != 1],
@@ -184,7 +138,7 @@ def median_smhm_and_exsitu_frac(
     )
 
     # sat in+ex-situ [sat post-merging (as sats don't accrete but only lose stellar mass, so no ex-situ)]
-    _, logsm_surv_weighted_median_sat, _, _, _ = _get_logsm_weighted_median(
+    _, logsm_surv_weighted_median_sat, _, _ = get_logY_weighted_median(
         logmp_bins,
         lc_data.logmp_obs[(lc_data.is_central != 1) & unmerged],
         phot_data.logsm_surv[(lc_data.is_central != 1) & unmerged],

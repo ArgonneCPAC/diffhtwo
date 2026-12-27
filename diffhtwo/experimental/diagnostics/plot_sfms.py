@@ -1,17 +1,21 @@
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy.cosmology import FlatLambdaCDM
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.ndimage import gaussian_filter1d
 
-from diffhtwo.experimental.defaults import COSMO
-
+from ..defaults import COSMO
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.sfh_utils import get_logsfr_tau
 from ..tab_blue_orange_cmap import make_cmap
+from ..utils import get_logY_weighted_median
+from .plot_utils import (
+    get_n_colors,
+    make_thresholded_reduce_C_function,
+    percentile_norm,
+)
 
-# from ..utils import weighted_percentiles
-from .plot_utils import make_thresholded_reduce_C_function, percentile_norm
-
+COSMO_P23 = FlatLambdaCDM(H0=70, Om0=0.3)
 cmap = make_cmap()
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
@@ -83,9 +87,12 @@ def _quench_line(lgsm, z):
     return lgsfr
 
 
-def _get_logsfr_weighted_mode(logsm_bins, logsm, logsfr, weight, d_sfr=0.05, sig=0.1):
+def _get_logsfr_weighted_mode(
+    logsm_bins, logsm, logsfr, weight, d_sfr=0.05, sig=0.1, n_eff_min=40
+):
     """Ridge line: peak of the weighted logsfr histogram in each logsm bin,
-    smoothed by sig dex. NaN for bins with less than 50 galaxies."""
+    smoothed by sig dex. NaN for bins with less than 50 galaxies, and
+    above the last bin with an effective number of galaxies > n_eff_min."""
     logsfr_bins = np.arange(-4, 4 + d_sfr, d_sfr)
     logsfr_bin_centers = (logsfr_bins[:-1] + logsfr_bins[1:]) / 2
 
@@ -100,13 +107,18 @@ def _get_logsfr_weighted_mode(logsm_bins, logsm, logsfr, weight, d_sfr=0.05, sig
         else:
             logsfr_weighted_mode.append(np.nan)
 
-    return np.array(logsfr_weighted_mode)
+    # n_eff = (sum w)^2 / sum w^2, as a few heavy galaxies can dominate a bin
+    sum_w, _ = np.histogram(logsm, logsm_bins, weights=weight)
+    sum_w2, _ = np.histogram(logsm, logsm_bins, weights=weight**2)
+    enough = sum_w**2 > n_eff_min * sum_w2
+    above_limit = np.cumsum(enough[::-1])[::-1] == 0
+
+    return np.where(above_limit, np.nan, logsfr_weighted_mode)
 
 
 def plot_sfms_hexbin(
     ran_key,
     param_collection,
-    zbins,
     num_halos,
     ssp_data,
     tcurves,
@@ -115,10 +127,22 @@ def plot_sfms_hexbin(
     lgmp_min=10.5,
     lgmp_max=15.0,
     xlim=(8, 12),
-    ylim=(-3, 2),
+    ylim=(-3, 3),
     plt_show=True,
 ):
     xlim_halo = (lgmp_min, 13.2)
+    zbins = np.array(
+        [
+            [0.02, 0.1],
+            [0.4, 0.6],
+            [0.8, 1.2],
+            [1.5, 2.5],
+            [2.5, 3.5],
+            [3.5, 4.5],
+            [4.5, 5.5],
+            [5.5, 6.5],
+        ]
+    )
 
     n_z_bins = len(zbins)
     subplots_kw = dict(
@@ -130,6 +154,11 @@ def plot_sfms_hexbin(
     fig_halo, ax_halo = plt.subplots(2, 4, **subplots_kw)
     # row 0: stellar mass figure, row 1: halo mass figure
     ax = np.stack([ax_sm.flatten(), ax_halo.flatten()])
+
+    fig_sfms, (ax_ridge, ax_scatter) = plt.subplots(
+        1, 2, figsize=(7.1, 3.55), constrained_layout=True
+    )
+    colors = get_n_colors(n_z_bins)
 
     labelsize = 9
     fontsize = 10
@@ -169,13 +198,15 @@ def plot_sfms_hexbin(
         unmerged = p_merge < 0.5
 
         reduce_C_function = make_thresholded_reduce_C_function(
-            gal_weight[unmerged], threshold=1e-6
+            gal_weight[unmerged],
+            threshold=1e-6,
+            vol_mpc3=lc_data.lc_tot_vol_mpc3,
         )
 
         z_med = np.median(zbins[zbin])
-        logsfms_leja22 = get_leja22_sfms_at_z(z_med, logsm_arr)
-        ax[0, zbin].set_title(r"$z = $" + str(z_med))
-        ax[1, zbin].set_title(r"$z = $" + str(z_med))
+
+        ax[0, zbin].set_title(r"$z = $" + str(np.round(z_med, 1)))
+        ax[1, zbin].set_title(r"$z = $" + str(np.round(z_med, 1)))
 
         # -- row 0: SFR vs stellar mass --
         hb_sm = ax[0, zbin].hexbin(
@@ -189,17 +220,44 @@ def plot_sfms_hexbin(
         )
         hb_sm_row.append(hb_sm)
 
+        # ridge line of star-forming galaxies, i.e. above the quench line
+        sf = unmerged & (logsfr_100Myr > _quench_line(logsm_surv, z_med))
+        logsfr_weighted_mode = _get_logsfr_weighted_mode(
+            logsm_bins, logsm_surv[sf], logsfr_100Myr[sf], gal_weight[sf]
+        )
+        ax[0, zbin].plot(
+            logsm_bin_centers,
+            logsfr_weighted_mode,
+            c="black",
+            alpha=0.4,
+            lw=1.5,
+            label="SFMS ridge",
+        )
+
         # Leja+22 is only calibrated to z~3
         if z_med <= 3:
+            logsfms_leja22 = get_leja22_sfms_at_z(z_med, logsm_arr)
             ax[0, zbin].plot(
                 logsm_arr,
                 logsfms_leja22,
                 c="black",
-                alpha=0.8,
+                alpha=0.4,
                 ls="--",
                 lw=1.5,
                 label="Leja+22 SFMS",
             )
+
+        # Popesso+23
+        logsfms_popesso23 = get_popesso23_eq14_sfms_at_z(z_med, 10**logsm_arr)
+        ax[0, zbin].plot(
+            logsm_arr,
+            logsfms_popesso23,
+            c="blue",
+            alpha=0.4,
+            ls="--",
+            lw=1.5,
+            label="Popesso+23 SFMS",
+        )
 
         ax[0, zbin].plot(
             logsm_arr,
@@ -212,22 +270,29 @@ def plot_sfms_hexbin(
         )
         ax[0, zbin].set_xlim(xlim)
         ax[0, zbin].set_ylim(ylim)
-        ax[0, zbin].set_xticks([8, 9, 10, 11, 12])
-        ax[0, zbin].set_yticks([-2, -1, 0, 1, 2])
         ax[0, zbin].set_xlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
 
-        # ridge line of star-forming galaxies, i.e. above the quench line
-        sf = unmerged & (logsfr_100Myr > _quench_line(logsm_surv, z_med))
-        logsfr_weighted_mode = _get_logsfr_weighted_mode(
-            logsm_bins, logsm_surv[sf], logsfr_100Myr[sf], gal_weight[sf]
-        )
-        ax[0, zbin].plot(
+        ax_ridge.plot(
             logsm_bin_centers,
             logsfr_weighted_mode,
-            c="black",
-            alpha=0.8,
+            color=colors[zbin],
             lw=1.5,
-            label="SFMS ridge",
+            alpha=0.75,
+            label=r"$z = $" + str(np.round(z_med, 1)),
+        )
+
+        *_, logsfr_weighted_scatter = get_logY_weighted_median(
+            logsm_bins, logsm_surv[sf], logsfr_100Myr[sf], gal_weight[sf]
+        )
+        # same stellar mass limit as the ridge line
+        logsfr_weighted_scatter[np.isnan(logsfr_weighted_mode)] = np.nan
+        ax_scatter.plot(
+            logsm_bin_centers,
+            logsfr_weighted_scatter,
+            color=colors[zbin],
+            lw=1.5,
+            alpha=0.75,
+            label=r"$z = $" + str(np.round(z_med, 1)),
         )
 
         # -- row 1: SFR vs halo mass --
@@ -243,9 +308,7 @@ def plot_sfms_hexbin(
         hb_halo_row.append(hb_halo)
 
         ax[1, zbin].set_ylim(ylim)
-        ax[1, zbin].set_xticks(np.arange(xlim_halo[0], xlim_halo[1] + 1, 1))
         ax[1, zbin].set_xlim(xlim_halo)
-        ax[1, zbin].set_yticks([-2, -1, 0, 1, 2])
         ax[1, zbin].set_xlabel(r"log$_{10}$ (M$_{h}$ [M$_{\odot}$])", fontsize=fontsize)
 
         for row in range(2):
@@ -274,6 +337,28 @@ def plot_sfms_hexbin(
                 labelsize=labelsize,
             )
 
+    for ax_z in (ax_scatter, ax_ridge):
+        ax_z.minorticks_on()
+        for which, length, width in (("major", 6, 1), ("minor", 3, 0.8)):
+            ax_z.tick_params(
+                which=which,
+                direction="in",
+                top=True,
+                right=True,
+                length=length,
+                width=width,
+                labelsize=labelsize,
+            )
+        ax_z.set_xlim(xlim)
+        ax_z.set_xlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+    ax_ridge.legend(fontsize=8, frameon=False, reverse=True)
+    ax_scatter.set_ylabel(
+        r"$\sigma_{\log_{10} \mathrm{SFR}_{100Myr}}$ [dex]", fontsize=fontsize
+    )
+    ax_ridge.set_ylabel(
+        r"log$_{10}$ (SFR$_{100Myr}$ [M$_{\odot}$ yr$^{-1}$])", fontsize=fontsize
+    )
+
     # compute shared per-row norm from the already-plotted data, then apply in place
     norm_sm = percentile_norm([h.get_array() for h in hb_sm_row], lo=0.01, hi=99)
     norm_halo = percentile_norm([h.get_array() for h in hb_halo_row], lo=0.01, hi=99)
@@ -295,16 +380,18 @@ def plot_sfms_hexbin(
         columnspacing=1.0,
     )
 
-    fig_sm.colorbar(hb_sm_row[-1], ax=ax_sm)
-    fig_halo.colorbar(hb_halo_row[-1], ax=ax_halo)
+    fig_sm.colorbar(hb_sm_row[-1], ax=ax_sm, label=r"$n$ [cMpc$^{-3}$]")
+    fig_halo.colorbar(hb_halo_row[-1], ax=ax_halo, label=r"$n$ [cMpc$^{-3}$]")
 
     fig_sm.savefig(savedir + "/" + run_label + "_sfr_mstar_hexbin.png", dpi=600)
     fig_halo.savefig(savedir + "/" + run_label + "_sfr_mhalo_hexbin.png", dpi=600)
+    fig_sfms.savefig(savedir + "/" + run_label + "_sfms_ridge_scatter.png", dpi=400)
 
     if plt_show:
         plt.show()
     plt.close(fig_sm)
     plt.close(fig_halo)
+    plt.close(fig_sfms)
 
 
 a = np.array([0.03746, 0.3448, -0.1156])
@@ -330,3 +417,17 @@ def get_leja22_sfms_at_z(z, logM, a=a, b=b, c=c, logMt=logMt):
     logsfr = logsfr_below_Mt
 
     return logsfr
+
+
+def get_popesso23_eq14_sfms_at_z(
+    z, M, cosmo=COSMO, a0=2.693, a1=-0.186, a2=10.85, a3=-0.0729, a4=0.99
+):
+    t = COSMO_P23.age(z).to("Gyr").value
+    dl2 = (cosmo.luminosity_distance(z) / COSMO_P23.luminosity_distance(z)).value ** 2
+    M_p23 = M / dl2
+    logsfr = a0 + a1 * t - np.log10(1 + (M_p23 / 10 ** (a2 + a3 * t)) ** -a4)
+
+    return logsfr + np.log10(dl2)
+
+
+logsfr = get_popesso23_eq14_sfms_at_z(2.0, 10**10.5)

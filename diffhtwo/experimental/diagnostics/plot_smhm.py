@@ -8,11 +8,11 @@ from matplotlib.lines import Line2D
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.smhm import (
-    _get_logsm_weighted_median,
     mc_median_smhm,
     median_smhm_and_exsitu_frac,
 )
 from ..tab_blue_orange_cmap import make_cmap
+from ..utils import get_logY_weighted_median
 from .plot_utils import (
     get_n_colors,
     make_thresholded_reduce_C_function,
@@ -561,8 +561,7 @@ def plot_smhm_median(
             logsm_surv_weighted_median,
             logsm_surv_weighted_u84,
             _,
-            _,
-        ) = _get_logsm_weighted_median(
+        ) = get_logY_weighted_median(
             logmp_bins,
             logmp_obs[unmerged],
             logsm_surv[unmerged],
@@ -700,7 +699,9 @@ def plot_smhm_hexbin(
         unmerged = p_merge < 0.5
 
         reduce_C_function = make_thresholded_reduce_C_function(
-            gal_weight[unmerged], threshold=1e-8
+            gal_weight[unmerged],
+            threshold=1e-8,
+            vol_mpc3=lc_data.lc_tot_vol_mpc3,
         )
 
         hb = ax[zbin].hexbin(
@@ -717,7 +718,7 @@ def plot_smhm_hexbin(
 
         logmp_bins = np.arange(lgmp_min, lgmp_max + d_mh, d_mh)
         logmp_bin_centers = (logmp_bins[:-1] + logmp_bins[1:]) / 2
-        _, logsm_surv_weighted_median, _, _, _ = _get_logsm_weighted_median(
+        _, logsm_surv_weighted_median, _, _ = get_logY_weighted_median(
             logmp_bins,
             logmp_obs[unmerged],
             logsm_surv[unmerged],
@@ -764,7 +765,7 @@ def plot_smhm_hexbin(
     for hb in hbs:
         hb.set_norm(norm)
 
-    fig.colorbar(hbs[-1], ax=ax, label="$\U0001D453$", pad=0.01)
+    fig.colorbar(hbs[-1], ax=ax, label=r"$n$ [cMpc$^{-3}$]", pad=0.01)
     ax[-1].legend(fontsize=legendsize)
 
     fig.savefig(

@@ -861,23 +861,10 @@ if __name__ == "__main__":
                 #     fit_diagnostics_save_drn,
                 #     plt_show=False,
                 # )
-                zbins_sfms = np.array(
-                    [
-                        [0.02, 0.2],
-                        [0.4, 0.6],
-                        [0.8, 1.2],
-                        [1.5, 2.5],
-                        [2.5, 3.5],
-                        [3.5, 4.5],
-                        [4.5, 5.5],
-                        [5.5, 6.5],
-                    ]
-                )
 
                 plot_sfms_hexbin(
                     ran_key,
                     param_collection_fit,
-                    zbins_sfms,
                     num_halos,
                     ssp_data_ha,
                     feniks.filter_info.tcurves,

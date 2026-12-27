@@ -54,10 +54,8 @@ UVScatter = namedtuple(
     [
         "lgmh_bins",
         "sigma",
-        "sigma_terms",
         "share",
         "share_err",
-        "sigma_without",
         "f_pass",
         "n_eff",
     ],
@@ -65,12 +63,9 @@ UVScatter = namedtuple(
 UVScatter.__doc__ = """Contribution of each term to the M_UV scatter vs halo mass.
 
     sigma : standard deviation of M_UV at fixed halo mass
-    sigma_terms : dict of the standard deviation of each term on its own. These do
-        not add up to sigma, even in quadrature, because the terms are correlated
     share : dict of Cov(term, M_UV) / Var(M_UV). TERMS add up to 1, and
         SMOOTH_TERMS add up to the smooth share. Negative if a term offsets others
     share_err : dict of bootstrap errors on share
-    sigma_without : dict of the scatter in M_UV after removing each term
     f_pass : weighted fraction of galaxies brighter than M_uv_max
     n_eff : effective number of galaxies used
 
@@ -203,18 +198,7 @@ def _scatter_shares(terms, M_uv, weight):
     M_uv = M_uv - M_uv @ weight
     var = M_uv**2 @ weight
     share = (terms * M_uv) @ weight / var
-
-    without = M_uv - terms
-    without = without - (without @ weight)[:, np.newaxis]
-    sigma_without = np.sqrt(without**2 @ weight)
-    return np.sqrt(var), share, sigma_without
-
-
-def _term_scatter(terms, weight):
-    """Weighted standard deviation of each term, with shape (n_terms, n_gals)"""
-    weight = weight / weight.sum()
-    terms = terms - (terms @ weight)[:, np.newaxis]
-    return np.sqrt(terms**2 @ weight)
+    return np.sqrt(var), share
 
 
 def get_uv_scatter(
@@ -236,8 +220,7 @@ def get_uv_scatter(
     n_bins = len(lgmh_edges) - 1
     n_terms = len(names)
     sigma, f_pass, n_eff = np.full((3, n_bins), np.nan)
-    share, share_err, sigma_without = np.full((3, n_terms, n_bins), np.nan)
-    sigma_terms = np.full((n_terms, n_bins), np.nan)
+    share, share_err = np.full((2, n_terms, n_bins), np.nan)
 
     all_terms = np.array([getattr(uv_terms, name) for name in names])
     keep = uv_terms.unmerged if sel is None else uv_terms.unmerged & sel
@@ -268,10 +251,7 @@ def get_uv_scatter(
         )
         terms, M_uv, weight = values[:-1, passes], values[-1, passes], weight[passes]
 
-        sigma[b], share[:, b], sigma_without[:, b] = _scatter_shares(
-            terms, M_uv, weight
-        )
-        sigma_terms[:, b] = _term_scatter(terms, weight)
+        sigma[b], share[:, b] = _scatter_shares(terms, M_uv, weight)
         boot = []
         for __ in range(n_boot):
             i = rng.integers(0, weight.size, weight.size)
@@ -282,10 +262,8 @@ def get_uv_scatter(
     return UVScatter(
         lgmh_bins=0.5 * (lgmh_edges[1:] + lgmh_edges[:-1]),
         sigma=sigma,
-        sigma_terms=dict(zip(names, sigma_terms)),
         share=dict(zip(names, share)),
         share_err=dict(zip(names, share_err)),
-        sigma_without=dict(zip(names, sigma_without)),
         f_pass=f_pass,
         n_eff=n_eff,
     )
