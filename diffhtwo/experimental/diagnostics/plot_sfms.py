@@ -428,6 +428,3 @@ def get_popesso23_eq14_sfms_at_z(
     logsfr = a0 + a1 * t - np.log10(1 + (M_p23 / 10 ** (a2 + a3 * t)) ** -a4)
 
     return logsfr + np.log10(dl2)
-
-
-logsfr = get_popesso23_eq14_sfms_at_z(2.0, 10**10.5)
