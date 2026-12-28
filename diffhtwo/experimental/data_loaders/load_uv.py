@@ -19,21 +19,21 @@ Uvlf = namedtuple(
 # U-band, so only fit where GALEX, closer to rest-frame FUV, is deep enough to
 # check the U-band based points (Moutard+20 Fig. 3). At z > 0.9 no points are cut
 # UVLF_data = [
-#     ("FUV_LF_z0p05_0p3.dat", -17.0),
-#     ("FUV_LF_z0p3_0p45.dat", -18.0),
-#     ("FUV_LF_z0p45_0p6.dat", -18.0),
-#     ("FUV_LF_z0p6_0p9.dat", -19.0),
-#     ("FUV_LF_z0p9_1p3.dat", -17.0),
-#     ("FUV_LF_z1p3_1p8.dat", -17.0),
+#     ("FUV_LF_moutard20_z0p05_0p3.dat", -17.0),
+#     ("FUV_LF_moutard20_z0p3_0p45.dat", -18.0),
+#     ("FUV_LF_moutard20_z0p45_0p6.dat", -18.0),
+#     ("FUV_LF_moutard20_z0p6_0p9.dat", -19.0),
+#     ("FUV_LF_moutard20_z0p9_1p3.dat", -17.0),
+#     ("FUV_LF_moutard20_z1p3_1p8.dat", -17.0),
 # ]
 
 UVLF_data = [
-    ("FUV_LF_z0p05_0p3.dat", -16.0),
-    ("FUV_LF_z0p3_0p45.dat", -16.0),
-    ("FUV_LF_z0p45_0p6.dat", -16.0),
-    ("FUV_LF_z0p6_0p9.dat", -16.0),
-    ("FUV_LF_z0p9_1p3.dat", -17.0),
-    ("FUV_LF_z1p3_1p8.dat", -17.0),
+    ("FUV_LF_moutard20_z0p05_0p3.dat", -16.0),
+    ("FUV_LF_moutard20_z0p3_0p45.dat", -16.0),
+    ("FUV_LF_moutard20_z0p45_0p6.dat", -16.0),
+    ("FUV_LF_moutard20_z0p6_0p9.dat", -16.0),
+    ("FUV_LF_moutard20_z0p9_1p3.dat", -17.0),
+    ("FUV_LF_moutard20_z1p3_1p8.dat", -17.0),
 ]
 
 # Bouwens+21, area_deg2 is the effective area that gives the published errors
