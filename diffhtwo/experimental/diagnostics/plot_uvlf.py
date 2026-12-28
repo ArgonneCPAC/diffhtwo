@@ -247,7 +247,7 @@ def plot_uvlf_moutard(
     ylim = (-6.0, 0.5)
     xlim = (-16, -22.5)
 
-    n_z_bins = len(uv_data)
+    n_z_bins = len(load_uv.UVLF_data)
     shift_dex = 0.4
     offsets_z = shift_dex * np.arange(n_z_bins)
     colors = minerva_colors(n_z_bins)

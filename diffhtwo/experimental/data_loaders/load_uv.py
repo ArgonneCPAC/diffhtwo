@@ -36,6 +36,15 @@ UVLF_data = [
     ("FUV_LF_z1p3_1p8.dat", -17.0),
 ]
 
+# Bouwens+21, area_deg2 is the effective area that gives the published errors
+BOUWENS21_UVLF_data = [
+    ("FUV_LF_bouwens21_z2.dat", -17.0),
+    ("FUV_LF_bouwens21_z3.dat", -17.0),
+    ("FUV_LF_bouwens21_z4.dat", -17.0),
+    ("FUV_LF_bouwens21_z5.dat", -17.0),
+    ("FUV_LF_bouwens21_z6.dat", -17.0),
+]
+
 # Halo lightcone defaults
 NUM_HALOS = 150
 LGMP_MIN = 10.0
@@ -57,7 +66,7 @@ def get_uv_data(
     cosmo_params=DEFAULT_COSMOLOGY,
 ):
     uv_lfs = []
-    for fname, M_uv_limit in UVLF_data:
+    for fname, M_uv_limit in UVLF_data + BOUWENS21_UVLF_data:
         uvlf_z = ascii.read(
             f"{drn}/{fname}", format="commented_header", header_start=-1
         )
