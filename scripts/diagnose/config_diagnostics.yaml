@@ -1,7 +1,7 @@
 model_drn: /Users/kumail/diffdir/fits/run424
 inference_drn: /Users/kumail/diffdir/inference/run424
 model_nickname: run424_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run424/diagnostic_plots/run424_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run424/diagnostic_plots/all
 #diffstarpop+spspop+merging
 
 sdss_drn: /Users/kumail/diffdir/sdss
