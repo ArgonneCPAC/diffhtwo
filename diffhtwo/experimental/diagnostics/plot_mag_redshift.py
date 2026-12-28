@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from diffsky.sed_models.ou26.burstpop import freqburst_mono
 from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
+from diffsky.sed_models.ou26.burstpop import freqburst_mono
 from diffsky.sed_models.ou26.lc_phot import mc_lc_phot
 from jax import random as jran
 from matplotlib.ticker import MaxNLocator

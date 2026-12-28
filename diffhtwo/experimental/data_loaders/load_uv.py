@@ -4,9 +4,9 @@ import jax.numpy as jnp
 from astropy.io import ascii
 from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 
-from ..diagnostics.plot_ha_uv_lf import lit_cosmology_shifts
 from ..lc_utils import zbin_vol
 from ..lightcone_generators import generate_lc_data
+from .load_lit_lfs import lit_cosmology_shifts
 from .space_utils import Lf
 
 Uvlf = namedtuple(

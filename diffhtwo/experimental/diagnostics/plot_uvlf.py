@@ -5,6 +5,7 @@ from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from matplotlib.lines import Line2D
 
 from ..data_loaders import load_uv
+from ..data_loaders.load_lit_lfs import load_lowz_uvlf
 from ..kernels.lc_photline_kern import mc_photline_kern_merging_wrapper
 from ..kernels.line_dustfree import linelum_gal_dustfree
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
@@ -12,7 +13,7 @@ from ..lc_utils import zbin_vol
 from ..lightcone_generators import generate_lc_data
 from ..tab_blue_orange_cmap import make_cmap
 from ..utils import weighted_percentiles
-from .plot_ha_uv_lf import _uv_model, compute_uv_lf, load_lowz_uvlf
+from .plot_ha_uv_lf import _uv_model, compute_uv_lf
 from .plot_phot import minerva_colors
 
 cmap = make_cmap()

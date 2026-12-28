@@ -150,20 +150,19 @@ def plot_lgfburst_smooth(
 
     sel &= phot_data.p_merge < 0.5
 
-    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.01)
     logsm_obs = phot_data.logsm_obs
-    logssfr_10 = logsfr_10Myr - logsm_obs
 
-    p_burst = freqburst_mono.get_freqburst_from_freqburst_params(
-        param_collection.spspop_params.burstpop_params.freqburst_params,
-        phot_data.logsm_obs[sel],
-        logssfr_10[sel],
-    )
+    # phot_data.lgfburst already includes the random p_burst draw, so use lgfburst
+    # from before the draw and multiply by p_burst once. Quenched galaxies never burst
+    burstiness_info = phot_data.burstiness_info_ms
+    lgfburst = burstiness_info.burst_params_bursty.lgfburst
+    p_burst = np.where(phot_randoms.mc_is_q, 0.0, burstiness_info.p_burst)
+
     C = np.column_stack(
         [
             logsm_obs[sel],
-            phot_data.lgfburst[sel],
-            p_burst,
+            lgfburst[sel],
+            p_burst[sel],
             gal_weight[sel],
         ]
     )
@@ -179,7 +178,7 @@ def plot_lgfburst_smooth(
     labelsize = 10
     fontsize = 10
     labelsize = 9
-    vmin, vmax = 10**-6, 10**-1.5
+    vmin, vmax = 10**-6, 10**-2.0
     norm = LogNorm(vmin=vmin, vmax=vmax)
     sm_limits = (8, 12)
     hm_limits = (lgmp_min, lgmp_max)
@@ -659,19 +658,18 @@ def plot_lgfburst_hexbin(
     elif plot == "cen+sat":
         sel = np.isfinite(lc_data.is_central)
 
-    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.01)
     logsm_obs = phot_data.logsm_obs
-    logssfr_10 = logsfr_10Myr - logsm_obs
 
-    p_burst = freqburst_mono.get_freqburst_from_freqburst_params(
-        param_collection.spspop_params.burstpop_params.freqburst_params,
-        phot_data.logsm_obs,
-        logssfr_10,
-    )
+    # phot_data.lgfburst already includes the random p_burst draw, so use lgfburst
+    # from before the draw and multiply by p_burst once. Quenched galaxies never burst
+    burstiness_info = phot_data.burstiness_info_ms
+    lgfburst = burstiness_info.burst_params_bursty.lgfburst
+    p_burst = np.where(phot_randoms.mc_is_q, 0.0, burstiness_info.p_burst)
+
     C = np.column_stack(
         [
             logsm_obs[sel],
-            phot_data.lgfburst[sel],
+            lgfburst[sel],
             p_burst[sel],
             gal_weight[sel],
         ]

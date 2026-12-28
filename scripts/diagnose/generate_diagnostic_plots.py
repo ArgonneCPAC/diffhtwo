@@ -30,6 +30,7 @@ from diffhtwo.experimental.diagnostics import plot_sm
 from diffhtwo.experimental.diagnostics.plot_avpop_mono import (
     make_avpop_mono_comparison_plots,
 )
+from diffhtwo.experimental.diagnostics.plot_burst import plot_burst
 from diffhtwo.experimental.diagnostics.plot_burst_ratio import plot_burst_ratio
 from diffhtwo.experimental.diagnostics.plot_burstpop import (
     make_fburstpop_comparison_plot,
@@ -719,6 +720,8 @@ if __name__ == "__main__":
                     num_halos=num_halos,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
+                    logHa_flux_limit_fit=logHa_flux_limit,
+                    logLHa_halo_limit=logLHa_halo_limit,
                     plt_show=False,
                 )
 
@@ -1117,6 +1120,25 @@ if __name__ == "__main__":
                     fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_burst"]:
+                print("Generating Mhalo Mstar burst plot...")
+                plot_burst(
+                    ran_key,
+                    param_collection_fit,
+                    0.02,
+                    1.0,
+                    num_halos,
+                    ssp_data_ha_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_sub_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    n_z_phot_table=30,
                     plt_show=False,
                 )
 

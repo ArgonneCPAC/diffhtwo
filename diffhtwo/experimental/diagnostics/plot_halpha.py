@@ -362,7 +362,7 @@ def plot_halpha(
             width=0.8,
             labelsize=10,
         )
-    ax_A.set_ylim(0, 1)
+    ax_A.set_ylim(0, 2.5)
     ax_A.set_ylabel(r"A$_{H\alpha}$ [mag]", fontsize=12)
 
     handles_z, labels_z = ax.get_legend_handles_labels()

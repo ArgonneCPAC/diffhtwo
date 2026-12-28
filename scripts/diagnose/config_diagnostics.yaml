@@ -1,8 +1,7 @@
-model_drn: /Users/kumail/diffdir/fits/run423
-inference_drn: /Users/kumail/diffdir/inference/run423
-model_nickname: run423_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run423/diagnostic_plots/diffstarpop+spspop+merging
-
+model_drn: /Users/kumail/diffdir/fits/run424
+inference_drn: /Users/kumail/diffdir/inference/run424
+model_nickname: run424_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run424/diagnostic_plots/run424_all
 #diffstarpop+spspop+merging
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -36,7 +35,7 @@ plot_feniks: False
 plot_hizels: True
 plot_minerva: False
 
-plot_all: False
+plot_all: True
 
 num_halos: 5000
 sky_area_degsq: 1
@@ -54,10 +53,10 @@ defaults:
   merging: False
 
 plots:
-  plot_app_mag_funcs: False
+  plot_app_mag_funcs: True
   plot_app_mag_pulls: False
 
-  plot_exsitu_frac_z0: False
+  plot_exsitu_frac_z0: True
 
   plot_color_contours: False
   plot_cond_colors: False
@@ -72,24 +71,24 @@ plots:
   plot_ha_mhalo: False
   plot_halpha_mstar: False
   plot_halpha_lf: True
-
   plot_halpha_uv_ratio: False
-  plot_ha_uv_lf: False
+  plot_ha_uv_lf: True
 
+  plot_burst: False
   plot_burst_ratio: False
-  plot_fburst_mh_z: False
+  plot_fburst_mh_z: True
   plot_fburst_ha_uv: False
   
-  plot_smhm: False
-  plot_sfms: False
+  plot_smhm: True
+  plot_sfms: True
   plot_fq: False
-  plot_q_func: False
+  plot_q_func: True
   plot_smf: False
 
   plot_mag_z: False
   plot_color_z: False
 
-  plot_ssperr: False
+  plot_ssperr: True
   plot_dust_atten: False
   
   plot_hod: False
