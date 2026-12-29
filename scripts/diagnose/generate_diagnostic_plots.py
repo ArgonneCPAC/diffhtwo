@@ -68,7 +68,7 @@ from diffhtwo.experimental.diagnostics.plot_halpha import (
 )
 from diffhtwo.experimental.diagnostics.plot_halpha_mass import (
     plot_ha_mhalo_mc,
-    plot_halpha_mstar,
+    plot_ha_uv_mstar,
 )
 from diffhtwo.experimental.diagnostics.plot_halpha_uv_ratio import (
     plot_halpha_uv_ratio,
@@ -710,7 +710,6 @@ if __name__ == "__main__":
                     cfg["covelopaz25_drn"],
                     cfg["moutard20_drn"],
                     cfg["uvcandels_drn"],
-                    cfg["bouwens21_drn"],
                     param_collection_fit,
                     ssp_data_ha,
                     ssp_data_uv,
@@ -1095,27 +1094,15 @@ if __name__ == "__main__":
                     lgmp_max=lgmp_max,
                     plt_show=False,
                 )
-            if cfg["plots"]["plot_halpha_mstar"]:
-                print("Generating H-alpha Mstar plot...")
+            if cfg["plots"]["plot_ha_uv_mstar"]:
+                print("Generating H-alpha and UV Mstar plots...")
 
-                zbins_ha_mstar = [
-                    (0.3, 0.5),
-                    (0.7, 0.9),
-                    (1.3, 1.7),
-                    (2.0, 2.5),
-                    (2.5, 3.5),
-                    (3.5, 4.5),
-                    (4.5, 5.5),
-                    (5.5, 6.5),
-                ]
-
-                plot_halpha_mstar(
+                plot_ha_uv_mstar(
                     ran_key,
                     param_collection_fit,
-                    zbins_ha_mstar,
-                    ssp_data_ha,
+                    ssp_data_ha_uv,
                     sdss.filter_info.tcurves,
-                    num_halos * int(len(zbins_ha_mstar) / 2),
+                    num_halos,
                     run_label,
                     fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
@@ -1988,23 +1975,6 @@ if __name__ == "__main__":
                     run_label,
                     fit_diagnostics_save_drn,
                     num_halos=num_halos,
-                    lgmp_min=lgmp_min,
-                    lgmp_max=lgmp_max,
-                    plt_show=False,
-                )
-
-            if cfg["plots"]["plot_halpha_mstar"]:
-                print("Generating H-alpha Mstar plot...")
-                zbins_ha_mstar = [(1.5, 2.5), (2.5, 3.5), (3.5, 4.5), (4.5, 5.5)]
-                plot_halpha_mstar(
-                    ran_key,
-                    param_collection_fit,
-                    zbins_ha_mstar,
-                    ssp_data_ha,
-                    sdss.filter_info.tcurves,
-                    num_halos * int(len(zbins_ha_mstar) / 2),
-                    run_label,
-                    fit_diagnostics_save_drn,
                     lgmp_min=lgmp_min,
                     lgmp_max=lgmp_max,
                     plt_show=False,

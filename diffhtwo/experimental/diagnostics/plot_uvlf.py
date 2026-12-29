@@ -5,7 +5,7 @@ from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from matplotlib.lines import Line2D
 
 from ..data_loaders import load_uv
-from ..data_loaders.load_lit_lfs import load_lowz_uvlf
+from ..data_loaders.load_lit_lfs import load_uvlf
 from ..kernels.lc_photline_kern import mc_photline_kern_merging_wrapper
 from ..kernels.line_dustfree import linelum_gal_dustfree
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
@@ -269,7 +269,7 @@ def plot_uvlf_moutard(
         fname, _ = load_uv.UVLF_data[i]
 
         # all clean points, uv_data only has the fitted ones
-        (lf,) = load_lowz_uvlf(f"{moutard20_drn}/{fname}")
+        (lf,) = load_uvlf(f"{moutard20_drn}/{fname}")
         lgphi = np.log10(lf.phi)
         lgphi_err_lo = lgphi - np.log10(lf.phi - lf.phi_err[0])
         lgphi_err_hi = np.log10(lf.phi + lf.phi_err[1]) - lgphi

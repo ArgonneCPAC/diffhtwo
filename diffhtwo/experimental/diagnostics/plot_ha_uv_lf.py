@@ -4,20 +4,19 @@ from collections import namedtuple
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy.io import ascii
 from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 
 from ..data_loaders.load_hizels import LOG_LHA_HALO_LIMIT, LOGHA_FLUX_LIMIT
 from ..data_loaders.load_lit_lfs import (
     SUN24_COSMOLOGY,
     LitLF,
-    lit_cosmology_shifts,
-    load_bouwens21_uvlf,
     load_covelopaz25_halpha_lf,
     load_hizels_halpha_lf,
-    load_lowz_uvlf,
     load_martis26_halpha_lf,
+    load_uvlf,
 )
-from ..data_loaders.load_uv import UVLF_data
+from ..data_loaders.load_uv import BOUWENS21_UVLF_data, UVLF_data
 from ..data_loaders.space_utils import Lf
 from ..kernels.lc_photline_kern import mc_photline_kern_merging_wrapper
 from ..kernels.line_dustfree import linelum_gal_dustfree
@@ -63,7 +62,8 @@ UV_STYLES = {
         "moutard20_fit": dict(label="Moutard+20 (fitted)", fmt="o"),
         "moutard20": dict(label="Moutard+20 (not fitted)", fmt="o", mfc="none"),
         "uvcandels": dict(label="Sun+24,26 (UVCANDELS)", fmt="D", mfc="none"),
-        "bouwens21": dict(label="Bouwens+21", fmt="s", mfc="none"),
+        "bouwens21_fit": dict(label="Bouwens+21 (fitted)", fmt="s"),
+        "bouwens21": dict(label="Bouwens+21 (not fitted)", fmt="s", mfc="none"),
     }.items()
 }
 
@@ -81,9 +81,8 @@ def plot_ha_uv_lf(
     martis26_drn,
     hizels_drn,
     covelopaz25_drn,
-    moutard20_drn,
+    uv_drn,
     uvcandels_drn,
-    bouwens21_drn,
     param_collection,
     ssp_data_ha,
     ssp_data_uv,
@@ -150,7 +149,7 @@ def plot_ha_uv_lf(
     fig.savefig(f"{savedir}/{run_label}_halpha_LF_panels.png", dpi=400)
 
     """UV"""
-    lit_lfs = load_uv_lit_lfs(moutard20_drn, uvcandels_drn, bouwens21_drn)
+    lit_lfs = load_uv_lit_lfs(uv_drn, uvcandels_drn)
     z_bins = [(lf.z_min, lf.z_max) for lf in lit_lfs["moutard20"]] + UV_HIGHZ_BINS
     bin_edges = np.arange(-23, -15, bin_width)
 
@@ -198,26 +197,32 @@ def load_halpha_lit_lfs(
     }
 
 
-def load_uv_lit_lfs(moutard20_drn, uvcandels_drn, bouwens21_drn):
-    """Observed UV LFs, as a dict of {survey: list of LitLF}"""
+def load_uv_lit_lfs(uv_drn, uvcandels_drn):
+    """Observed UV LFs, as a dict of {survey: list of LitLF}.
+
+    uv_drn has the Moutard+20 and Bouwens+21 files that are used in the fits.
+    """
     lit_lfs = {survey: [] for survey in UV_STYLES}
 
-    for fname, M_uv_limit in UVLF_data:
-        (lf,) = load_lowz_uvlf(f"{moutard20_drn}/{fname}")
-        # the limit of the fit is in the cosmology of the data
-        dlgL, _ = lit_cosmology_shifts(lf.z_min, lf.z_max, DEFAULT_COSMOLOGY)
-        fitted = lf.x + 2.5 * dlgL < M_uv_limit
-        lit_lfs["moutard20_fit"].append(_select_points(lf, fitted))
-        lit_lfs["moutard20"].append(_select_points(lf, ~fitted))
+    for fname, M_uv_limit in UVLF_data + BOUWENS21_UVLF_data:
+        (lf,) = load_uvlf(f"{uv_drn}/{fname}")
+
+        # same selection of points as in load_uv.get_uv_data
+        uvlf_z = ascii.read(
+            f"{uv_drn}/{fname}", format="commented_header", header_start=-1
+        )
+        is_clean = uvlf_z["clean"] == 1
+        fitted = uvlf_z["bin_hi"][is_clean].data <= M_uv_limit
+
+        survey = "bouwens21" if "bouwens21" in fname else "moutard20"
+        lit_lfs[f"{survey}_fit"].append(_select_points(lf, fitted))
+        lit_lfs[survey].append(_select_points(lf, ~fitted))
 
     lit_lfs["uvcandels"] = [
-        *load_lowz_uvlf(
+        *load_uvlf(
             f"{uvcandels_drn}/uvcandels_uvlf_z0.8.txt", lit_cosmo=SUN24_COSMOLOGY
         ),
-        *load_lowz_uvlf(f"{uvcandels_drn}/uvcandels_uvlf_z1.75.txt"),
-    ]
-    lit_lfs["bouwens21"] = [
-        load_bouwens21_uvlf(bouwens21_drn, *z) for z in UV_HIGHZ_BINS
+        *load_uvlf(f"{uvcandels_drn}/uvcandels_uvlf_z1.75.txt"),
     ]
     return lit_lfs
 

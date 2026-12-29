@@ -5,22 +5,25 @@ from diffsky.lc_generators.lc_data_phot import mc_lc_data_phot
 from diffsky.sed_models.ou26.lc_phot import mc_lc_photline
 from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 from jax import random as jran
+from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
+from matplotlib.ticker import MultipleLocator
 
 from ..kernels.lc_photline_kern import lc_photline_kern
 from ..kernels.line_dustfree import linelum_gal_dustfree
 from ..kernels.sfh_utils import burst_ratio, get_logsfr_tau
+from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
+from ..utils import weighted_percentiles
 from .plot_mag_redshift import _get_mc_is
 from .plot_uv_mass import _plot_scatter
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
 
 
-def plot_halpha_mstar(
+def plot_ha_uv_mstar(
     ran_key,
     param_collection,
-    zbins,
-    ssp_data_ha,
+    ssp_data_ha_uv,
     tcurves,
     num_halos,
     run_label,
@@ -30,117 +33,250 @@ def plot_halpha_mstar(
     n_z_phot_table=2,
     mc_merge=1,
     xlim=(8, 12),
-    ylim=(38, 44),
-    gridsize=(70, 50),
+    ylim_ha=(38, 45),
+    ylim_uv=(-10, -26),
+    gridsize=(56, 40),
     vmin=-12,
     vmax=-8,
+    n_vmin=1e-7,
+    n_vmax=1e-3,
+    burst_taus_myr=((10, 30), (30, 100), (100, 300)),
+    b_vmin=-0.5,
+    b_vmax=0.5,
     plt_show=True,
 ):
-    assert ssp_data_ha.ssp_emline_wave._fields == ("Ba_alpha_6563",)
-    n_z_bins = len(zbins)
+    assert ssp_data_ha_uv.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
 
-    phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
-        ran_key,
-        param_collection,
-        zbins[0][0],
-        zbins[-1][-1],
-        num_halos,
-        ssp_data_ha,
-        tcurves,
-        lgmp_min=lgmp_min,
-        lgmp_max=lgmp_max,
-        n_z_phot_table=n_z_phot_table,
-        mc_merge=mc_merge,
-    )
-    gal_weight = lc_data.cen_weight * lc_data.sat_weight
-
-    lg_L_halpha = np.log10(photline_data.linelum_gal[:, 0])
-    lgsm_obs = phot_data.logsm_obs
-
-    lgsfr = get_logsfr_tau(phot_data, lc_data, ssp_data_ha, tau_gyr=0.01)
-    lgssfr = lgsfr - lgsm_obs
-
-    unmerged = phot_data.p_merge < 0.5
-
-    fig, axes = plt.subplots(
-        2,
-        4,
-        figsize=(7.1, 4.1),
-        constrained_layout=True,
-    )
-    ax = axes.ravel()
+    zbins = [
+        (0.01, 0.2),
+        (0.4, 0.6),
+        (0.8, 1.2),
+        (1.8, 2.2),
+        (2.8, 3.2),
+        (3.8, 4.2),
+        (4.8, 5.2),
+        (5.8, 6.2),
+    ]
     labelsize = 9
     fontsize = 10
 
-    for z in range(n_z_bins):
-        z_min, z_max = zbins[z]
-        z_label = np.median(zbins[z])
+    # hexbin needs limits in increasing order, M_UV axis is inverted
+    extent_ha = (xlim[0], xlim[1], ylim_ha[0], ylim_ha[1])
+    extent_uv = (xlim[0], xlim[1], ylim_uv[1], ylim_uv[0])
 
-        z_sel = (lc_data.z_obs > z_min) & (lc_data.z_obs < z_max)
+    fig_ha_n, axes_ha_n = plt.subplots(
+        2, 4, figsize=(7.1, 3.9), constrained_layout=True
+    )
+    axes_ha_n = axes_ha_n.ravel()
+    fig_uv_n, axes_uv_n = plt.subplots(
+        2, 4, figsize=(7.1, 3.9), constrained_layout=True
+    )
+    axes_uv_n = axes_uv_n.ravel()
+    fig_ha_ssfr, axes_ha_ssfr = plt.subplots(
+        2, 4, figsize=(7.1, 3.9), constrained_layout=True
+    )
+    axes_ha_ssfr = axes_ha_ssfr.ravel()
+    fig_uv_ssfr, axes_uv_ssfr = plt.subplots(
+        2, 4, figsize=(7.1, 3.9), constrained_layout=True
+    )
+    axes_uv_ssfr = axes_uv_ssfr.ravel()
 
-        lg_L_halpha_selected = lg_L_halpha[unmerged & z_sel]
-        lgsm_obs_selected = lgsm_obs[unmerged & z_sel]
-        lgssfr_selected = lgssfr[unmerged & z_sel]
-        gal_weight_selected = gal_weight[unmerged & z_sel]
+    # one figure per burst ratio
+    figs_ha_b = []
+    figs_uv_b = []
+    for __ in burst_taus_myr:
+        fig_ha_b, __ = plt.subplots(
+            2, 4, figsize=(7.1, 3.9), constrained_layout=True
+        )
+        fig_uv_b, __ = plt.subplots(
+            2, 4, figsize=(7.1, 3.9), constrained_layout=True
+        )
+        figs_ha_b.append(fig_ha_b)
+        figs_uv_b.append(fig_uv_b)
 
-        idx = np.arange(len(lgssfr_selected))
+    for z, (z_min, z_max) in enumerate(zbins):
+        phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
+            ran_key,
+            param_collection,
+            z_min,
+            z_max,
+            num_halos,
+            ssp_data_ha_uv,
+            tcurves,
+            lgmp_min=lgmp_min,
+            lgmp_max=lgmp_max,
+            n_z_phot_table=n_z_phot_table,
+            mc_merge=mc_merge,
+        )
+        unmerged = np.asarray(phot_data.p_merge) < 0.5
 
-        def reduce_C_function(i):
-            i = np.asarray(i, dtype=int)
-            return np.log10(
-                np.average(10 ** lgssfr_selected[i], weights=gal_weight_selected[i])
-            )
+        logsm = np.asarray(phot_data.logsm_surv)[unmerged]
+        gal_weight = np.asarray(lc_data.cen_weight * lc_data.sat_weight)[unmerged]
+        n = gal_weight / float(lc_data.lc_tot_vol_mpc3)
 
-            # ax[z].scatter(
-            #     lgsm_obs, lg_L_halpha, s=1, alpha=0.5, c=logsfr_100Myr[unmerged & z_sel]
-            # )
+        L_halpha, L_uv = np.asarray(photline_data.linelum_gal)[unmerged].T
+        lg_L_halpha = np.log10(L_halpha)
+        M_uv = np.asarray(compute_M_UV_from_L_UV(L_uv))
 
-        hb = ax[z].hexbin(
-            lgsm_obs_selected,
-            lg_L_halpha_selected,
-            C=idx,
-            reduce_C_function=reduce_C_function,
-            cmap="coolwarm_r",
+        lgsfr10 = get_logsfr_tau(phot_data, lc_data, ssp_data_ha_uv, tau_gyr=0.01)
+        lgsfr100 = get_logsfr_tau(phot_data, lc_data, ssp_data_ha_uv, tau_gyr=0.1)
+        lgssfr10 = np.asarray(lgsfr10)[unmerged] - logsm
+        lgssfr100 = np.asarray(lgsfr100)[unmerged] - logsm
+
+        # number density: sum of n in each hexagon
+        hb_ha_n = axes_ha_n[z].hexbin(
+            logsm,
+            lg_L_halpha,
+            C=n,
+            reduce_C_function=np.sum,
+            cmap="Greys",
+            norm=LogNorm(n_vmin, n_vmax),
             gridsize=gridsize,
-            extent=(xlim[0], xlim[1], ylim[0], ylim[1]),
+            extent=extent_ha,
+        )
+        hb_uv_n = axes_uv_n[z].hexbin(
+            logsm,
+            M_uv,
+            C=n,
+            reduce_C_function=np.sum,
+            cmap="Greys",
+            norm=LogNorm(n_vmin, n_vmax),
+            gridsize=gridsize,
+            extent=extent_uv,
+        )
+
+        # hexagons that are too rare to show in the sSFR and burst ratio figures
+        rare_ha = hb_ha_n.get_array() < n_vmin
+        rare_uv = hb_uv_n.get_array() < n_vmin
+
+        # sSFR: weighted median in each hexagon
+        galaxies = np.arange(len(n))
+        hb_ha_ssfr = axes_ha_ssfr[z].hexbin(
+            logsm,
+            lg_L_halpha,
+            C=galaxies,
+            reduce_C_function=lambda i: weighted_percentiles(lgssfr10[i], n[i], 50),
+            cmap="coolwarm_r",
             vmin=vmin,
             vmax=vmax,
+            gridsize=gridsize,
+            extent=extent_ha,
         )
-        ax[z].set_title(f"z={z_label}")
-
-        ax[z].set_xlim(xlim)
-        ax[z].set_ylim(ylim)
-
-        ax[z].minorticks_on()
-        ax[z].tick_params(
-            which="major",
-            direction="in",
-            top=True,
-            right=True,
-            length=6,
-            width=1,
-            labelsize=labelsize,
+        hb_uv_ssfr = axes_uv_ssfr[z].hexbin(
+            logsm,
+            M_uv,
+            C=galaxies,
+            reduce_C_function=lambda i: weighted_percentiles(lgssfr100[i], n[i], 50),
+            cmap="coolwarm_r",
+            vmin=vmin,
+            vmax=vmax,
+            gridsize=gridsize,
+            extent=extent_uv,
         )
-        ax[z].tick_params(
-            which="minor",
-            direction="in",
-            top=True,
-            right=True,
-            length=3,
-            width=0.8,
-            labelsize=labelsize,
-        )
-    fig.supxlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
-    fig.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
-    fig.colorbar(hb, ax=ax, label=r"log$_{10}$ (sSFR$_{10\,\mathrm{Myr}}$ [yr$^{-1}$])")
+        hb_ha_ssfr.set_array(np.where(rare_ha, np.nan, hb_ha_ssfr.get_array()))
+        hb_uv_ssfr.set_array(np.where(rare_uv, np.nan, hb_uv_ssfr.get_array()))
 
-    fig.savefig(savedir + "/" + run_label + "_halpha_mstar.png", dpi=600)
+        # burst ratios: weighted median in each hexagon
+        for b, (short, long) in enumerate(burst_taus_myr):
+            b_ratio = burst_ratio(phot_data, lc_data, ssp_data_ha_uv, short, long)
+            b_ratio = np.asarray(b_ratio)[unmerged]
+
+            hb_ha_b = figs_ha_b[b].axes[z].hexbin(
+                logsm,
+                lg_L_halpha,
+                C=galaxies,
+                reduce_C_function=lambda i: weighted_percentiles(b_ratio[i], n[i], 50),
+                cmap="coolwarm_r",
+                vmin=b_vmin,
+                vmax=b_vmax,
+                gridsize=gridsize,
+                extent=extent_ha,
+            )
+            hb_uv_b = figs_uv_b[b].axes[z].hexbin(
+                logsm,
+                M_uv,
+                C=galaxies,
+                reduce_C_function=lambda i: weighted_percentiles(b_ratio[i], n[i], 50),
+                cmap="coolwarm_r",
+                vmin=b_vmin,
+                vmax=b_vmax,
+                gridsize=gridsize,
+                extent=extent_uv,
+            )
+            hb_ha_b.set_array(np.where(rare_ha, np.nan, hb_ha_b.get_array()))
+            hb_uv_b.set_array(np.where(rare_uv, np.nan, hb_uv_b.get_array()))
+
+    # y-axis
+    figs_ha = [fig_ha_n, fig_ha_ssfr] + figs_ha_b
+    for fig in figs_ha:
+        fig.supylabel("log$_{10}$ (L$_{H\u03b1}$ [erg/s])", fontsize=fontsize)
+        for ax in fig.axes:
+            ax.set_ylim(ylim_ha)
+            ax.yaxis.set_major_locator(MultipleLocator(1))
+
+    figs_uv = [fig_uv_n, fig_uv_ssfr] + figs_uv_b
+    for fig in figs_uv:
+        fig.supylabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=fontsize)
+        for ax in fig.axes:
+            ax.set_ylim(ylim_uv)
+            ax.yaxis.set_major_locator(MultipleLocator(2))
+
+    # x-axis, titles and ticks
+    for fig in figs_ha + figs_uv:
+        fig.supxlabel(r"log$_{10}$ (M$_{*}$ [M$_{\odot}$])", fontsize=fontsize)
+        for z, ax in enumerate(fig.axes):
+            ax.set_title(f"z={np.median(zbins[z]):.1f}")
+            ax.set_xlim(xlim)
+            ax.xaxis.set_major_locator(MultipleLocator(1))
+            ax.minorticks_on()
+            ax.tick_params(which="both", direction="in", top=True, right=True)
+            ax.tick_params(which="both", labelsize=labelsize)
+            ax.tick_params(which="major", length=6, width=1)
+            ax.tick_params(which="minor", length=3, width=0.8)
+
+    # colorbars
+    n_label = r"n [cMpc$^{-3}$]"
+    fig_ha_n.colorbar(hb_ha_n, ax=axes_ha_n, pad=0.01, extend="both", label=n_label)
+    fig_uv_n.colorbar(hb_uv_n, ax=axes_uv_n, pad=0.01, extend="both", label=n_label)
+
+    fig_ha_ssfr.colorbar(
+        hb_ha_ssfr,
+        ax=axes_ha_ssfr,
+        pad=0.01,
+        extend="both",
+        label=r"log$_{10}$ (sSFR$_{10\,\mathrm{Myr}}$ [yr$^{-1}$])",
+    )
+    fig_uv_ssfr.colorbar(
+        hb_uv_ssfr,
+        ax=axes_uv_ssfr,
+        pad=0.01,
+        extend="both",
+        label=r"log$_{10}$ (sSFR$_{100\,\mathrm{Myr}}$ [yr$^{-1}$])",
+    )
+
+    # save
+    fig_ha_n.savefig(f"{savedir}/{run_label}_halpha_mstar_n.png", dpi=600)
+    fig_uv_n.savefig(f"{savedir}/{run_label}_uv_mstar_n.png", dpi=600)
+    fig_ha_ssfr.savefig(f"{savedir}/{run_label}_halpha_mstar.png", dpi=600)
+    fig_uv_ssfr.savefig(f"{savedir}/{run_label}_uv_mstar.png", dpi=600)
+
+    # colorbar and save for each burst ratio
+    for b, (short, long) in enumerate(burst_taus_myr):
+        b_label = (
+            rf"$b_{{{short}-{long}}} \equiv \log_{{10}}\left(\mathrm{{SFR}}_{{{short}}}"
+            rf"/\mathrm{{SFR}}_{{{short}-{long}}}\right)$"
+        )
+        for fig, y_name in ((figs_ha_b[b], "halpha"), (figs_uv_b[b], "uv")):
+            hb = fig.axes[0].collections[0]
+            fig.colorbar(hb, ax=fig.axes, pad=0.01, extend="both", label=b_label)
+            fig.savefig(
+                f"{savedir}/{run_label}_{y_name}_mstar_b{short}-{long}.png", dpi=600
+            )
 
     if plt_show:
         plt.show()
-    plt.close()
-
-    plt.show()
+    for fig in figs_ha + figs_uv:
+        plt.close(fig)
 
 
 def plot_ha_mhalo_mc(

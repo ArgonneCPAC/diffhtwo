@@ -47,23 +47,8 @@ def _dex_to_linear(lgphi, err_lo, err_hi):
     return phi, phi_err
 
 
-def load_bouwens21_uvlf(bouwens21_drn, z_min, z_max, cosmo_params=DEFAULT_COSMOLOGY):
-    """UV LF of Bouwens+21 at the center of the z bin, converted to cosmo_params.
-
-    Returns a LitLF with phi in mag^-1 Mpc^-3.
-    """
-    z_center = round(0.5 * (z_min + z_max))
-    M_uv, phi, phi_err = np.loadtxt(f"{bouwens21_drn}/uvlf_z{z_center}.txt", ndmin=2).T
-
-    dlgL, dlgphi = lit_cosmology_shifts(z_min, z_max, cosmo_params)
-    phi_err = np.array([phi_err, phi_err])
-    return LitLF(
-        z_min, z_max, M_uv - 2.5 * dlgL, phi * 10**dlgphi, phi_err * 10**dlgphi
-    )
-
-
-def load_lowz_uvlf(fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOGY):
-    """Observed UV LF of Moutard+20 or UVCANDELS, converted to cosmo_params.
+def load_uvlf(fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOGY):
+    """Observed UV LF of Moutard+20, Bouwens+21 or UVCANDELS, converted to cosmo_params.
 
     Points flagged in the file as contaminated by stars and QSOs are left out.
     Returns a list of LitLF, one per redshift bin, with phi in mag^-1 Mpc^-3.
