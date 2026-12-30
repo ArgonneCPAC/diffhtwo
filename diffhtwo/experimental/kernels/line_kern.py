@@ -105,7 +105,7 @@ def get_halpha_LF_q_ms_burst(
         return res
 
     # dust-free: same ran_key and lc_data, so same galaxies as above
-    linelum_gal_nodust, _ = linelum_gal_dustfree(
+    linelum_gal_nodust, *_ = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data,

@@ -396,7 +396,7 @@ def plot_ha_mhalo_mc(
             sed_key, lc_data, mc_merge, param_collection=param_collection
         )
 
-        dustfree_linelum_gal, phot_data = linelum_gal_dustfree(
+        dustfree_linelum_gal, phot_data, *_ = linelum_gal_dustfree(
             sed_key,
             lc_data,
             ssp_data_ha_uv,

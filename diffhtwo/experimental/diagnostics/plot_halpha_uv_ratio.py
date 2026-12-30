@@ -52,7 +52,7 @@ def plot_halpha_uv_ratio(
     )
     gal_weight = lc_data.cen_weight * lc_data.sat_weight
 
-    dustfree_linelum_gal, phot_data = linelum_gal_dustfree(
+    dustfree_linelum_gal, phot_data, *_ = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data,
@@ -185,7 +185,7 @@ def plot_halpha_uv_ratio_mass_z(
         z_phot_table,
     )
     gal_weight = lc_data.cen_weight * lc_data.sat_weight
-    dustfree_linelum_gal, phot_data = linelum_gal_dustfree(
+    dustfree_linelum_gal, phot_data, *_ = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data,

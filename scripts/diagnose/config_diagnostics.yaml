@@ -1,7 +1,7 @@
 model_drn: /Users/kumail/diffdir/fits/run427
 inference_drn: /Users/kumail/diffdir/inference/run427
-model_nickname: run427_all
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run427/diagnostic_plots/all
+model_nickname: run427_diffstarpop+spspop+merging
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run427/diagnostic_plots/diffstarpop+spspop+merging
 #diffstarpop+spspop+merging
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -72,7 +72,7 @@ plots:
   plot_ha_uv_mstar: False
   plot_halpha_lf: False
   plot_halpha_uv_ratio: False
-  plot_ha_uv_lf: False
+  plot_ha_uv_lf: True
 
   plot_burst: False
   plot_burst_ratio: False

@@ -27,6 +27,13 @@ def linelum_gal_dustfree(
     fb=FB,
     mc_merge=1,
 ):
+    """Line luminosities without dust attenuation.
+
+    dustfree_linelum_gal has the Monte Carlo type of each galaxy. linelum_q,
+    linelum_ms and linelum_bursty are the luminosities that each galaxy has as
+    quenched, smooth and bursty. These go with weights_q, weights_ms and
+    weights_bursty of phot_kern_results.
+    """
     line_wave_table = jnp.array(ssp_data.ssp_emline_wave)
     upid = jnp.where(lc_data.is_central == 1, -1, lc_data.halo_indx)
     lgmu_infall = lc_data.logmp_infall - lc_data.logmhost_infall
@@ -140,4 +147,50 @@ def linelum_gal_dustfree(
         lc_data.halo_indx,
     )
 
-    return dustfree_linelum_gal, phot_kern_results
+    logsm_q = phot_kern_results.diffstar_info_q.logsm_obs
+    logsm_ms = phot_kern_results.diffstar_info_ms.logsm_obs
+    burstiness_q = phot_kern_results.burstiness_info_q
+    burstiness_ms = phot_kern_results.burstiness_info_ms
+
+    # in the order of quenched, smooth and bursty
+    logsm_types = [logsm_q, logsm_ms, logsm_ms]
+    ssp_weights_types = [
+        burstiness_q.ssp_weights_smooth,
+        burstiness_ms.ssp_weights_smooth,
+        burstiness_ms.ssp_weights_bursty,
+    ]
+
+    # same steps as above for each type
+    linelum_types = []
+    for i in range(3):
+        frac_ssp_errors_nonoise = ssp_err_model.frac_ssp_err_multline_galpop(
+            ssperr_params, logsm_types[i], lc_data.z_obs, line_wave_galpop
+        )
+        frac_ssp_errors = ssp_err_model.get_noisy_frac_ssp_errors(
+            line_wave_galpop,
+            frac_ssp_errors_nonoise,
+            phot_randoms.delta_mag_ssp_scatter,
+        )
+        linelum_in_situ = sspwk._compute_linelum_from_weights(
+            logsm_types[i],
+            dust_ftrans_lines,
+            frac_ssp_errors,
+            ssp_data,
+            ssp_weights_types[i],
+        )
+        linelum = compute_x_tot_from_x_in_situ(
+            linelum_in_situ,
+            phot_kern_results.p_merge[:, jnp.newaxis],
+            lc_data.sat_weight[:, jnp.newaxis],
+            lc_data.halo_indx,
+        )
+        linelum_types.append(linelum)
+
+    linelum_q, linelum_ms, linelum_bursty = linelum_types
+    return (
+        dustfree_linelum_gal,
+        phot_kern_results,
+        linelum_q,
+        linelum_ms,
+        linelum_bursty,
+    )

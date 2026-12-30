@@ -74,7 +74,7 @@ def plot_uvlf(
     gal_weight = lc_data.cen_weight * lc_data.sat_weight
 
     # Dust-free
-    dustfree_linelum_gal, dustfree_phot_data = linelum_gal_dustfree(
+    dustfree_linelum_gal, dustfree_phot_data, *_ = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data_uv,
