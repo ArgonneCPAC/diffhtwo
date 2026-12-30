@@ -17,11 +17,9 @@ from ..data_loaders.load_lit_lfs import (
     load_uvlf,
 )
 from ..data_loaders.load_uv import BOUWENS21_UVLF_data, UVLF_data
-from ..data_loaders.space_utils import Lf
 from ..kernels.lc_photline_kern import mc_photline_kern_merging_wrapper
 from ..kernels.line_dustfree import linelum_gal_dustfree
 from ..kernels.line_kern import get_lf_from_linelum
-from ..kernels.N_line import N_linelum2
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
 from ..lc_utils import zbin_vol
 from ..lightcone_generators import generate_lc_data
@@ -66,8 +64,6 @@ UV_STYLES = {
         "bouwens21": dict(label="Bouwens+21 (not fitted)", fmt="s", mfc="none"),
     }.items()
 }
-
-HaLfData = namedtuple("HaLfData", ["z_min", "z_max", "lc_data", "lf_data"])
 
 # galaxies of a lightcone, without the merged satellites
 UVGals = namedtuple("UVGals", ["M_uv", "z_obs", "halo_weight"])
@@ -136,7 +132,7 @@ def plot_ha_uv_lf(
     z_bins += MARTIS26_Z_BINS
     model_lfs = [
         _halpha_model_lf(
-            ran_key, z, make_lightcone(*z, ssp_data_ha), ssp_data_ha, param_collection
+            ran_key, make_lightcone(*z, ssp_data_ha), ssp_data_ha, param_collection
         )
         for z in z_bins
     ]
@@ -227,24 +223,28 @@ def load_uv_lit_lfs(uv_drn, uvcandels_drn):
     return lit_lfs
 
 
-def _halpha_model_lf(ran_key, z_bin, lc_data, ssp_data_ha, param_collection):
+def _halpha_model_lf(ran_key, lc_data, ssp_data_ha, param_collection):
     """ModelLF at the LGLHA_BIN_EDGES, in Mpc^-3 dex^-1"""
-    lo, hi = LGLHA_BIN_EDGES[:-1], LGLHA_BIN_EDGES[1:]
+    lg_Lbin_edges = (LGLHA_BIN_EDGES[:-1], LGLHA_BIN_EDGES[1:])
 
-    # merged satellites are left out, see _uv_model
+    # same ran_key, so both have the same galaxies
     linelum_dustfree, phot_data = linelum_gal_dustfree(
         ran_key, lc_data, ssp_data_ha, *param_collection, mc_merge=1
     )
-    unmerged = phot_data.p_merge < 0.5
-    lgphi_dustfree = get_lf_from_linelum(
-        linelum_dustfree[unmerged], lc_data.halo_weight[unmerged], (lo, hi), lc_data
+    _, _, photline_data = mc_photline_kern_merging_wrapper(
+        ran_key, param_collection, lc_data, mc_merge=1
     )
 
-    bin_lo, bin_hi = jnp.array(lo).reshape(-1, 1), jnp.array(hi).reshape(-1, 1)
-    lf_bins = Lf(0.5 * (bin_hi - bin_lo), bin_lo, bin_hi, N_data=None, fit=False)
-    N_dusty = N_linelum2(ran_key, HaLfData(*z_bin, lc_data, lf_bins), param_collection)
-    phi_dusty = N_dusty / lc_data.lc_tot_vol_mpc3 / (hi - lo)
-    return ModelLF(10**lgphi_dustfree, phi_dusty)
+    # merged satellites are left out, see _uv_model
+    unmerged = phot_data.p_merge < 0.5
+    halo_weight = lc_data.halo_weight[unmerged]
+    lgphi_dustfree = get_lf_from_linelum(
+        linelum_dustfree[unmerged], halo_weight, lg_Lbin_edges, lc_data
+    )
+    lgphi_dusty = get_lf_from_linelum(
+        photline_data.linelum_gal[unmerged], halo_weight, lg_Lbin_edges, lc_data
+    )
+    return ModelLF(10**lgphi_dustfree, 10**lgphi_dusty)
 
 
 def _uv_model(ran_key, lc_data, ssp_data_uv, param_collection):
