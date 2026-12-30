@@ -7,6 +7,7 @@ from diffsky.sed_models.ou26.merging import compute_x_tot_from_x_in_situ
 from diffstar.defaults import FB
 from diffstar.kernels.main_sequence_kernels import _sfr_eff_plaw
 
+from ..diagnostics.sfr_har import get_dmhdt_obs
 from .lc_photline_kern import lc_photline_kern
 from .line_kern import get_mc_is
 from .uv_luminosity import compute_M_UV_from_L_UV
@@ -21,6 +22,7 @@ UVTerms = namedtuple(
         *TERMS,
         *SMOOTH_TERMS,
         "lgmh",
+        "lgeps_ms",
         "z_obs",
         "weight",
         "unmerged",
@@ -46,6 +48,8 @@ M_uv includes bursts, dust and the light of merged satellites:
 
 Per halo, no cuts:
     lgmh : log10 halo mass, peak subhalo mass for satellites
+    lgeps_ms : log10(eps_ms), where eps_ms = SFR_ms / (FB * dMh/dt), as in
+        get_eps_ms (NaN where dMh/dt <= 0)
     unmerged : boolean mask, p_merge < 0.5
 """
 
@@ -161,6 +165,10 @@ def get_uv_terms(
     )
     efficiency = -2.5 * (np.log10(FB) + lgmh + np.asarray(lgeff))
 
+    dmhdt = np.asarray(get_dmhdt_obs(lc_data))
+    dmhdt = np.where(dmhdt > 0, dmhdt, np.nan)
+    lgeps_ms = np.asarray(lgeff) + lgmh - np.log10(dmhdt)
+
     return UVTerms(
         M_uv=M_uv,
         smooth=M_smooth,
@@ -170,6 +178,7 @@ def get_uv_terms(
         efficiency=efficiency,
         remainder=M_smooth - efficiency,
         lgmh=lgmh,
+        lgeps_ms=lgeps_ms,
         z_obs=np.asarray(lc_data.z_obs),
         weight=np.asarray(lc_data.halo_weight),
         unmerged=np.asarray(phot_data.p_merge) < 0.5,
