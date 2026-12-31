@@ -242,6 +242,7 @@ if __name__ == "__main__":
             num_halos=cfg["uv"]["num_halos"],
             lgmp_min=cfg["lgmp_min"],
             lgmp_max=cfg["lgmp_max"],
+            schechter=cfg["uv"]["schechter"],
         )
 
         (

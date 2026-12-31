@@ -349,7 +349,7 @@ def plot_ha_uv_ratio_vs_fburst(
         ssfr_100Myr = 10 ** (logsfr_100Myr - logsm_surv)
         quenched = is_quenched(ssfr_100Myr, lc_data.t_obs * 1e9)
 
-        star_forming = unmerged & ~quenched
+        star_forming = unmerged & ~quenched & (logsm_surv > 8)
         bursty = star_forming & (phot_data.mc_sfh_type == 2)
         non_bursty = star_forming & (phot_data.mc_sfh_type < 2)
 

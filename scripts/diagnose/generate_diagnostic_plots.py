@@ -618,7 +618,7 @@ if __name__ == "__main__":
                     lgmp_min=lgmp_min,
                     lgmp_sub_min=lgmp_min,
                     lgmp_max=14.0,
-                    area_scale_factor=1,
+                    area_scale_factor=0.5,
                     plt_show=False,
                 )
 

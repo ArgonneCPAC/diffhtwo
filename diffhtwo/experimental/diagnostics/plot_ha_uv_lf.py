@@ -16,6 +16,7 @@ from ..data_loaders.load_lit_lfs import (
     load_hizels_halpha_lf,
     load_martis26_halpha_lf,
     load_uvlf,
+    load_uvlf_schechter,
 )
 from ..data_loaders.load_uv import BOUWENS21_UVLF_data, Uvlf, UVLF_data
 from ..data_loaders.space_utils import Lf
@@ -49,6 +50,7 @@ LGLHA_BIN_EDGES = np.arange(40.5, 44.3, 0.2)
 # points are not
 MODEL_STYLE = dict(label="diffsky (This paper)", lw=1.5)
 DUSTFREE_STYLE = dict(label="diffsky (This paper), dust-free", alpha=0.5, ls="--")
+SCHECHTER_STYLE = dict(label="Schechter fits (literature)", color="gray", lw=0.8)
 HALPHA_STYLES = {
     "hizels_fit": dict(label="Sobral+13 (fitted)", fmt="^", ms=4.5, lw=1),
     "hizels": dict(label="Sobral+13 (not fitted)", fmt="^", ms=4.5, lw=1, mfc="none"),
@@ -160,7 +162,18 @@ def plot_ha_uv_lf(
         )
         model_lfs.append(model_lf)
 
-    fig, axes = _make_panels(z_bins, lit_lfs, UV_STYLES, bin_edges, model_lfs)
+    # one fit per panel, as the files are in the same order as z_bins. The fits go up
+    # to the brightest bin of the file, also if it is not clean
+    schechter_fits = []
+    for fname, _ in UVLF_data + BOUWENS21_UVLF_data:
+        (lf,) = load_uvlf(f"{uv_drn}/{fname}", only_clean=False)
+        M_uv = np.linspace(lf.x.min(), lf.x.max(), 100)
+        phi = load_uvlf_schechter(f"{uv_drn}/{fname}", M_uv)
+        schechter_fits.append((M_uv, phi))
+
+    fig, axes = _make_panels(
+        z_bins, lit_lfs, UV_STYLES, bin_edges, model_lfs, schechter_fits
+    )
     axes[0].set_xlim(-16, -23)
     axes[0].set_ylim(1e-6, 1e-1)
     fig.supxlabel(r"M$_{UV, 1600\AA}$ [AB]", fontsize=11)
@@ -330,10 +343,11 @@ def compute_uv_lf(uv_gals, z_min, z_max, sky_area_degsq, bin_edges):
     return N_gal / (vol_mpc3 * np.diff(bin_edges))
 
 
-def _make_panels(z_bins, lit_lfs, styles, bin_edges, model_lfs):
+def _make_panels(z_bins, lit_lfs, styles, bin_edges, model_lfs, schechter_fits=()):
     """Figure with the observed and model LFs of each z bin in its own panel.
 
     An observed LF goes in the first panel that its z bin is centered in, if any.
+    schechter_fits has the (x, phi) of the published fit of each panel, if any.
     The legend goes in the first empty panel, or above the panels if all are used.
     """
     n_rows = int(np.ceil(len(z_bins) / 4))
@@ -373,7 +387,10 @@ def _make_panels(z_bins, lit_lfs, styles, bin_edges, model_lfs):
         ax.tick_params(which="major", length=5, width=1)
         ax.tick_params(which="minor", length=2.5, width=0.8)
 
-    # legend with every line and marker in black
+    for ax, (x, phi) in zip(axes, schechter_fits):
+        ax.plot(x, phi, **SCHECHTER_STYLE)
+
+    # legend with the model lines and markers in black
     handles = [
         axes[0].plot([], [], color="k", **MODEL_STYLE)[0],
         axes[0].plot([], [], color="k", **DUSTFREE_STYLE)[0],
@@ -382,6 +399,8 @@ def _make_panels(z_bins, lit_lfs, styles, bin_edges, model_lfs):
             for style in styles.values()
         ),
     ]
+    if len(schechter_fits) > 0:
+        handles.append(axes[0].plot([], [], **SCHECHTER_STYLE)[0])
     empty_axes = axes[len(z_bins) :]
     if len(empty_axes) == 0:
         fig.legend(

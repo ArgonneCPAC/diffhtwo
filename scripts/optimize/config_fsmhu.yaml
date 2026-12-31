@@ -23,6 +23,7 @@ hizels:
 
 uv:
   num_halos: 100
+  schechter: True
 
 w_feniks: 1.
 w_sdss: 1.

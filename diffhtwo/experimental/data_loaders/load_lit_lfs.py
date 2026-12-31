@@ -47,22 +47,49 @@ def _dex_to_linear(lgphi, err_lo, err_hi):
     return phi, phi_err
 
 
-def load_uvlf(fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOGY):
+def load_uvlf(
+    fname, cosmo_params=DEFAULT_COSMOLOGY, lit_cosmo=LIT_COSMOLOGY, only_clean=True
+):
     """Observed UV LF of Moutard+20, Bouwens+21 or UVCANDELS, converted to cosmo_params.
 
-    Points flagged in the file as contaminated by stars and QSOs are left out.
+    Points flagged in the file as contaminated by stars and QSOs are left out, unless
+    only_clean=False.
     Returns a list of LitLF, one per redshift bin, with phi in mag^-1 Mpc^-3.
     """
     data = np.loadtxt(fname, ndmin=2)
-    is_clean = data[:, 6] == 1
+    if only_clean:
+        data = data[data[:, 6] == 1]
 
     lfs = []
-    for z_min, z_max, columns in _iter_zbins(data[is_clean]):
+    for z_min, z_max, columns in _iter_zbins(data):
         M_uv, lgphi, err_lo, err_hi, *_ = columns
         dlgL, dlgphi = lit_cosmology_shifts(z_min, z_max, cosmo_params, lit_cosmo)
         phi, phi_err = _dex_to_linear(lgphi + dlgphi, err_lo, err_hi)
         lfs.append(LitLF(z_min, z_max, M_uv - 2.5 * dlgL, phi, phi_err))
     return lfs
+
+
+def load_uvlf_schechter(fname, M_uv, cosmo_params=DEFAULT_COSMOLOGY):
+    """Schechter fit of Moutard+20 or Bouwens+21 at M_uv, converted to cosmo_params.
+
+    The best-fit parameters are in the "# schechter:" line of the file.
+    Returns phi in mag^-1 Mpc^-3.
+    """
+    with open(fname) as f:
+        for line in f:
+            if line.startswith("# schechter:"):
+                params = line.split(":")[1].split()
+    M_star = float(params[0])
+    phi_star = float(params[2]) * 1e-3
+    alpha = float(params[5])
+
+    z_min, z_max = np.loadtxt(fname)[0, :2]
+    dlgL, dlgphi = lit_cosmology_shifts(z_min, z_max, cosmo_params)
+    M_star = M_star - 2.5 * dlgL
+    phi_star = phi_star * 10**dlgphi
+
+    L_ratio = 10 ** (0.4 * (M_star - M_uv))
+    return 0.4 * np.log(10) * phi_star * L_ratio ** (alpha + 1) * np.exp(-L_ratio)
 
 
 def load_martis26_halpha_lf(martis26_drn, cosmo_params=DEFAULT_COSMOLOGY):

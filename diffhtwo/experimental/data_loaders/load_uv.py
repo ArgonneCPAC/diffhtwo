@@ -1,12 +1,13 @@
 from collections import namedtuple
 
 import jax.numpy as jnp
+import numpy as np
 from astropy.io import ascii
 from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 
 from ..lc_utils import zbin_vol
 from ..lightcone_generators import generate_lc_data
-from .load_lit_lfs import lit_cosmology_shifts
+from .load_lit_lfs import lit_cosmology_shifts, load_uvlf_schechter
 from .space_utils import Lf
 
 Uvlf = namedtuple(
@@ -64,13 +65,22 @@ def get_uv_data(
     lc_sky_area_degsq=LC_SKY_AREA_DEGSQ,
     n_z_phot_table=N_Z_PHOT_TABLE,
     cosmo_params=DEFAULT_COSMOLOGY,
+    schechter=False,
 ):
+    """UV LFs of Moutard+20 and Bouwens+21 to fit, one Uvlf per redshift bin.
+
+    With schechter=True, N_data is from the published Schechter fits instead of the
+    data points, in the same magnitude bins. The bins contaminated by stars and QSOs
+    (clean = 0) are then used too, as the Schechter fits are not contaminated.
+    """
     uv_lfs = []
     for fname, M_uv_limit in UVLF_data + BOUWENS21_UVLF_data:
         uvlf_z = ascii.read(
             f"{drn}/{fname}", format="commented_header", header_start=-1
         )
-        sel = (uvlf_z["clean"] == 1) & (uvlf_z["bin_hi"] <= M_uv_limit)
+        sel = uvlf_z["bin_hi"] <= M_uv_limit
+        if not schechter:
+            sel = sel & (uvlf_z["clean"] == 1)
 
         z_min, z_max = uvlf_z["z_min"][sel][0], uvlf_z["z_max"][sel][0]
 
@@ -85,13 +95,19 @@ def get_uv_data(
         bin_lo = bin_lo.reshape(-1, 1)
         bin_hi = bin_hi.reshape(-1, 1)
 
-        # convert lgphi to cosmo_params
-        lgphi = uvlf_z["lgphi"][sel].data
-        lgphi = lgphi + dlgphi
+        if schechter:
+            # mean of the Schechter fit in each bin
+            M_uv = np.linspace(bin_lo[:, 0], bin_hi[:, 0], 100)
+            phi = load_uvlf_schechter(f"{drn}/{fname}", M_uv, cosmo_params)
+            phi = np.trapezoid(phi, M_uv, axis=0) / dMuv
+        else:
+            # convert lgphi to cosmo_params
+            lgphi = uvlf_z["lgphi"][sel].data
+            phi = 10 ** (lgphi + dlgphi)
 
         area_degsq = uvlf_z["area_deg2"][sel].data
         data_vol_mpc3 = zbin_vol(area_degsq, z_min, z_max, cosmo_params)
-        N_data = (10**lgphi) * dMuv * data_vol_mpc3
+        N_data = phi * dMuv * data_vol_mpc3
 
         UvlfData = namedtuple("UvlfData", Lf._fields)
         uv_lf_data = UvlfData(sig, bin_lo, bin_hi, N_data, True)

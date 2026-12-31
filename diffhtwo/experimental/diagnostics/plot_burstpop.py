@@ -178,7 +178,7 @@ def plot_lgfburst_smooth(
     labelsize = 10
     fontsize = 10
     labelsize = 9
-    vmin, vmax = 10**-4, 10**-2
+    vmin, vmax = 10**-6, 10**-2
     norm = LogNorm(vmin=vmin, vmax=vmax)
     sm_limits = (8, 12)
     hm_limits = (lgmp_min, lgmp_max)
