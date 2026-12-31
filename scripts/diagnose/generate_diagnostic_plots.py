@@ -71,6 +71,7 @@ from diffhtwo.experimental.diagnostics.plot_halpha_mass import (
     plot_ha_uv_mstar,
 )
 from diffhtwo.experimental.diagnostics.plot_halpha_uv_ratio import (
+    plot_ha_uv_ratio_vs_fburst,
     plot_halpha_uv_ratio,
     plot_halpha_uv_ratio_mass_z,
 )
@@ -968,6 +969,20 @@ if __name__ == "__main__":
                     ran_key,
                     0.2,
                     6.0,
+                    param_collection_fit,
+                    ssp_data_ha_uv,
+                    feniks.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    lgmp_min=lgmp_min,
+                    lgmp_max=lgmp_max,
+                    num_halos=num_halos,
+                    plt_show=False,
+                )
+            if cfg["plots"]["plot_ha_uv_ratio_vs_fburst"]:
+                print("Generating H-alpha-to-UV ratio vs. fburst plot...")
+                plot_ha_uv_ratio_vs_fburst(
+                    ran_key,
                     param_collection_fit,
                     ssp_data_ha_uv,
                     feniks.filter_info.tcurves,

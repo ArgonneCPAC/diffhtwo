@@ -27,13 +27,7 @@ def linelum_gal_dustfree(
     fb=FB,
     mc_merge=1,
 ):
-    """Line luminosities without dust attenuation.
-
-    dustfree_linelum_gal has the Monte Carlo type of each galaxy. linelum_q,
-    linelum_ms and linelum_bursty are the luminosities that each galaxy has as
-    quenched, smooth and bursty. These go with weights_q, weights_ms and
-    weights_bursty of phot_kern_results.
-    """
+    """Line luminosities without dust attenuation"""
     line_wave_table = jnp.array(ssp_data.ssp_emline_wave)
     upid = jnp.where(lc_data.is_central == 1, -1, lc_data.halo_indx)
     lgmu_infall = lc_data.logmp_infall - lc_data.logmhost_infall

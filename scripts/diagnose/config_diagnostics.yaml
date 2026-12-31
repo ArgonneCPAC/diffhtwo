@@ -1,7 +1,7 @@
-model_drn: /Users/kumail/diffdir/fits/run427
-inference_drn: /Users/kumail/diffdir/inference/run427
-model_nickname: run427_diffstarpop+spspop+merging
-fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run427/diagnostic_plots/diffstarpop+spspop+merging
+model_drn: /Users/kumail/diffdir/fits/run429
+inference_drn: /Users/kumail/diffdir/inference/run429
+model_nickname: run429_all
+fit_diagnostics_save_drn: /Users/kumail/diffdir/fits/run429/diagnostic_plots/all
 #diffstarpop+spspop+merging
 
 sdss_drn: /Users/kumail/diffdir/sdss
@@ -69,14 +69,16 @@ plots:
   plot_uv_scatter_steps: False
 
   plot_ha_mhalo: False
+  plot_ha_uv_ratio_vs_fburst: False
   plot_ha_uv_mstar: False
   plot_halpha_lf: False
   plot_halpha_uv_ratio: False
   plot_ha_uv_lf: True
 
+  plot_burstpop: False
   plot_burst: False
   plot_burst_ratio: False
-  plot_fburst_mh_z: True
+  plot_fburst_mh_z: False
   plot_fburst_ha_uv: False
   
   plot_smhm: False
@@ -99,6 +101,5 @@ plots:
   plot_sm: False
   plot_uvj: False
   plot_avpop: False
-  plot_burstpop: False
   plot_satquench_model: False
   plot_satquench: False

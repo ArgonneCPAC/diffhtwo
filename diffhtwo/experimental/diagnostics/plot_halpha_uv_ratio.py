@@ -278,3 +278,131 @@ def plot_halpha_uv_ratio_mass_z(
     if plt_show:
         plt.show()
     plt.close()
+
+
+def plot_ha_uv_ratio_vs_fburst(
+    ran_key,
+    param_collection,
+    ssp_data_ha_uv,
+    tcurves,
+    run_label,
+    savedir,
+    lgmp_min=10.0,
+    lgmp_max=15.0,
+    lc_sky_area_degsq=100,
+    num_halos=1000,
+    plt_show=True,
+):
+    assert ssp_data_ha_uv.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
+
+    zbins = [
+        (0.01, 0.2),
+        (0.4, 0.6),
+        (0.8, 1.2),
+        (1.8, 2.2),
+        (2.8, 3.2),
+        (3.8, 4.2),
+        (4.8, 5.2),
+        (5.8, 6.2),
+    ]
+
+    fig, axes = plt.subplots(
+        2, 4, figsize=(12, 5), sharey=True, constrained_layout=True
+    )
+    axs = axes.ravel()
+    labelsize = 11
+    legendsize = 10
+    bins = np.arange(LOGHUV_MIN, LOGHUV_MAX, 0.05)
+
+    for ax, (z_min, z_max) in zip(axs, zbins):
+        z_phot_table = 10 ** jnp.linspace(jnp.log10(z_min), jnp.log10(z_max), 15)
+        lc_data = generate_lc_data(
+            ran_key,
+            num_halos,
+            z_min,
+            z_max,
+            lgmp_min,
+            lgmp_max,
+            lc_sky_area_degsq,
+            ssp_data_ha_uv,
+            tcurves,
+            z_phot_table,
+        )
+        gal_weight = lc_data.cen_weight * lc_data.sat_weight
+        dustfree_linelum_gal, phot_data, *_ = linelum_gal_dustfree(
+            ran_key,
+            lc_data,
+            ssp_data_ha_uv,
+            *param_collection,
+        )
+
+        log_halpha_uv = np.log10(
+            dustfree_linelum_gal[:, 0] / dustfree_linelum_gal[:, 1]
+        )
+        unmerged = phot_data.p_merge < 0.5
+
+        bursty = unmerged & (phot_data.lgfburst > -2)
+        non_bursty = unmerged & (phot_data.lgfburst <= -2)
+
+        ax.axvspan(-1.93, -1.78, alpha=0.1, color="k", label="Mehta+ 2023")
+        # same normalization for both, so the bars of each add up to its fraction
+        ax.hist(
+            log_halpha_uv[non_bursty],
+            weights=gal_weight[non_bursty] / gal_weight[unmerged].sum(),
+            bins=bins,
+            color="#E57373",
+            alpha=0.6,
+            label="non-bursty",
+        )
+        ax.hist(
+            log_halpha_uv[bursty],
+            weights=gal_weight[bursty] / gal_weight[unmerged].sum(),
+            bins=bins,
+            color="#A7C7E7",
+            alpha=0.6,
+            label="bursty",
+        )
+
+        bursty_frac = gal_weight[bursty].sum() / gal_weight[unmerged].sum()
+        ax.text(
+            0.05,
+            0.9,
+            f"bursty: {100 * bursty_frac:.1f}%",
+            transform=ax.transAxes,
+            fontsize=legendsize,
+        )
+
+        ax.set_title(f"{z_min} < z < {z_max}", fontsize=labelsize)
+        ax.set_xlim(LOGHUV_MIN, LOGHUV_MAX)
+        ax.minorticks_on()
+        ax.tick_params(
+            which="major",
+            direction="in",
+            top=True,
+            right=True,
+            length=6,
+            width=1,
+            labelsize=labelsize,
+        )
+        ax.tick_params(
+            which="minor",
+            direction="in",
+            top=True,
+            right=True,
+            length=3,
+            width=0.8,
+            labelsize=labelsize,
+        )
+
+    handles, labels = axs[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncol=3, fontsize=legendsize)
+    fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ / L$_{UV}$)", fontsize=labelsize)
+    fig.supylabel("fraction of galaxies per bin", fontsize=labelsize)
+
+    fig.savefig(
+        savedir + "/" + run_label + "_ha_uv_vs_fburst" + ".png",
+        dpi=400,
+    )
+    if plt_show:
+        plt.show()
+    plt.close()
