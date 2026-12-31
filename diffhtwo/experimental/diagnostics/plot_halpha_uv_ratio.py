@@ -2,7 +2,9 @@ import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
 
+from ..kernels.fq import is_quenched
 from ..kernels.line_dustfree import linelum_gal_dustfree
+from ..kernels.sfh_utils import get_logsfr_tau, get_logsm_surv
 from ..lightcone_generators import generate_lc_data
 from ..tab_blue_orange_cmap import make_cmap
 from .plot_utils import make_thresholded_reduce_C_function, percentile_norm
@@ -341,14 +343,21 @@ def plot_ha_uv_ratio_vs_fburst(
         )
         unmerged = phot_data.p_merge < 0.5
 
-        bursty = unmerged & (phot_data.lgfburst > -2)
-        non_bursty = unmerged & (phot_data.lgfburst <= -2)
+        # same cut as in the SFMS plots, sSFR > 0.2 / t_obs
+        logsfr_100Myr = get_logsfr_tau(phot_data, lc_data, ssp_data_ha_uv)
+        logsm_surv = get_logsm_surv(phot_data, lc_data, ssp_data_ha_uv)
+        ssfr_100Myr = 10 ** (logsfr_100Myr - logsm_surv)
+        quenched = is_quenched(ssfr_100Myr, lc_data.t_obs * 1e9)
+
+        star_forming = unmerged & ~quenched
+        bursty = star_forming & (phot_data.mc_sfh_type == 2)
+        non_bursty = star_forming & (phot_data.mc_sfh_type < 2)
 
         ax.axvspan(-1.93, -1.78, alpha=0.1, color="k", label="Mehta+ 2023")
         # same normalization for both, so the bars of each add up to its fraction
         ax.hist(
             log_halpha_uv[non_bursty],
-            weights=gal_weight[non_bursty] / gal_weight[unmerged].sum(),
+            weights=gal_weight[non_bursty] / gal_weight[star_forming].sum(),
             bins=bins,
             color="#E57373",
             alpha=0.6,
@@ -356,14 +365,14 @@ def plot_ha_uv_ratio_vs_fburst(
         )
         ax.hist(
             log_halpha_uv[bursty],
-            weights=gal_weight[bursty] / gal_weight[unmerged].sum(),
+            weights=gal_weight[bursty] / gal_weight[star_forming].sum(),
             bins=bins,
             color="#A7C7E7",
             alpha=0.6,
             label="bursty",
         )
 
-        bursty_frac = gal_weight[bursty].sum() / gal_weight[unmerged].sum()
+        bursty_frac = gal_weight[bursty].sum() / gal_weight[star_forming].sum()
         ax.text(
             0.05,
             0.9,
@@ -397,7 +406,7 @@ def plot_ha_uv_ratio_vs_fburst(
     handles, labels = axs[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside upper center", ncol=3, fontsize=legendsize)
     fig.supxlabel("log$_{10}$ (L$_{H\u03b1}$ / L$_{UV}$)", fontsize=labelsize)
-    fig.supylabel("fraction of galaxies per bin", fontsize=labelsize)
+    fig.supylabel("fraction of star-forming galaxies per bin", fontsize=labelsize)
 
     fig.savefig(
         savedir + "/" + run_label + "_ha_uv_vs_fburst" + ".png",

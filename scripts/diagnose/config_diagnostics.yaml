@@ -69,16 +69,16 @@ plots:
   plot_uv_scatter_steps: False
 
   plot_ha_mhalo: False
-  plot_ha_uv_ratio_vs_fburst: False
+  plot_ha_uv_ratio_vs_fburst: True
   plot_ha_uv_mstar: False
   plot_halpha_lf: False
   plot_halpha_uv_ratio: False
-  plot_ha_uv_lf: True
+  plot_ha_uv_lf: False
 
   plot_burstpop: False
   plot_burst: False
   plot_burst_ratio: False
-  plot_fburst_mh_z: False
+  plot_fburst_mh_z: True
   plot_fburst_ha_uv: False
   
   plot_smhm: False
