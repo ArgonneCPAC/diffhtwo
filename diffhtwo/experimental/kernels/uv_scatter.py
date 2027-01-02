@@ -7,6 +7,7 @@ from diffsky.sed_models.ou26.merging import compute_x_tot_from_x_in_situ
 from diffstar.defaults import FB
 from diffstar.kernels.main_sequence_kernels import _sfr_eff_plaw
 
+from ..diagnostics.sfr_har import get_dmhdt_obs
 from .lc_photline_kern import lc_photline_kern
 from .line_kern import get_mc_is
 from .uv_luminosity import compute_M_UV_from_L_UV
@@ -21,6 +22,7 @@ UVTerms = namedtuple(
         *TERMS,
         *SMOOTH_TERMS,
         "lgmh",
+        "lgeps_ms",
         "z_obs",
         "weight",
         "unmerged",
@@ -46,6 +48,8 @@ M_uv includes bursts, dust and the light of merged satellites:
 
 Per halo, no cuts:
     lgmh : log10 halo mass, peak subhalo mass for satellites
+    lgeps_ms : log10(eps_ms), where eps_ms = SFR_ms / (FB * dMh/dt), as in
+        get_eps_ms (NaN where dMh/dt <= 0)
     unmerged : boolean mask, p_merge < 0.5
 """
 
@@ -54,10 +58,8 @@ UVScatter = namedtuple(
     [
         "lgmh_bins",
         "sigma",
-        "sigma_terms",
         "share",
         "share_err",
-        "sigma_without",
         "f_pass",
         "n_eff",
     ],
@@ -65,12 +67,9 @@ UVScatter = namedtuple(
 UVScatter.__doc__ = """Contribution of each term to the M_UV scatter vs halo mass.
 
     sigma : standard deviation of M_UV at fixed halo mass
-    sigma_terms : dict of the standard deviation of each term on its own. These do
-        not add up to sigma, even in quadrature, because the terms are correlated
     share : dict of Cov(term, M_UV) / Var(M_UV). TERMS add up to 1, and
         SMOOTH_TERMS add up to the smooth share. Negative if a term offsets others
     share_err : dict of bootstrap errors on share
-    sigma_without : dict of the scatter in M_UV after removing each term
     f_pass : weighted fraction of galaxies brighter than M_uv_max
     n_eff : effective number of galaxies used
 
@@ -102,14 +101,14 @@ def get_uv_terms(
     z_min,
     z_max,
     ssp_data_uv,
-    line_wave_table_uv,
     tcurves,
     lgmp_min=10.0,
     lgmp_max=13.0,
     num_halos=10000,
     mc_merge=1,
 ):
-    """UV must be the first line in ssp_data_uv and line_wave_table_uv"""
+    """UV must be the first line in ssp_data_uv"""
+    assert ssp_data_uv.ssp_emline_wave._fields == ("UV",)
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -118,7 +117,6 @@ def get_uv_terms(
         num_halos,
         ssp_data_uv,
         tcurves,
-        line_wave_table_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=mc_merge,
@@ -145,7 +143,7 @@ def get_uv_terms(
         phot_data.logssfr_obs,
         ssp_data_uv,
         lc_data.z_obs,
-        line_wave_table_uv,
+        jnp.array(ssp_data_uv.ssp_emline_wave),
         param_collection.spspop_params.dustpop_params,
         param_collection.scatter_params,
     )
@@ -167,6 +165,10 @@ def get_uv_terms(
     )
     efficiency = -2.5 * (np.log10(FB) + lgmh + np.asarray(lgeff))
 
+    dmhdt = np.asarray(get_dmhdt_obs(lc_data))
+    dmhdt = np.where(dmhdt > 0, dmhdt, np.nan)
+    lgeps_ms = np.asarray(lgeff) + lgmh - np.log10(dmhdt)
+
     return UVTerms(
         M_uv=M_uv,
         smooth=M_smooth,
@@ -176,6 +178,7 @@ def get_uv_terms(
         efficiency=efficiency,
         remainder=M_smooth - efficiency,
         lgmh=lgmh,
+        lgeps_ms=lgeps_ms,
         z_obs=np.asarray(lc_data.z_obs),
         weight=np.asarray(lc_data.halo_weight),
         unmerged=np.asarray(phot_data.p_merge) < 0.5,
@@ -204,18 +207,7 @@ def _scatter_shares(terms, M_uv, weight):
     M_uv = M_uv - M_uv @ weight
     var = M_uv**2 @ weight
     share = (terms * M_uv) @ weight / var
-
-    without = M_uv - terms
-    without = without - (without @ weight)[:, np.newaxis]
-    sigma_without = np.sqrt(without**2 @ weight)
-    return np.sqrt(var), share, sigma_without
-
-
-def _term_scatter(terms, weight):
-    """Weighted standard deviation of each term, with shape (n_terms, n_gals)"""
-    weight = weight / weight.sum()
-    terms = terms - (terms @ weight)[:, np.newaxis]
-    return np.sqrt(terms**2 @ weight)
+    return np.sqrt(var), share
 
 
 def get_uv_scatter(
@@ -237,8 +229,7 @@ def get_uv_scatter(
     n_bins = len(lgmh_edges) - 1
     n_terms = len(names)
     sigma, f_pass, n_eff = np.full((3, n_bins), np.nan)
-    share, share_err, sigma_without = np.full((3, n_terms, n_bins), np.nan)
-    sigma_terms = np.full((n_terms, n_bins), np.nan)
+    share, share_err = np.full((2, n_terms, n_bins), np.nan)
 
     all_terms = np.array([getattr(uv_terms, name) for name in names])
     keep = uv_terms.unmerged if sel is None else uv_terms.unmerged & sel
@@ -269,10 +260,7 @@ def get_uv_scatter(
         )
         terms, M_uv, weight = values[:-1, passes], values[-1, passes], weight[passes]
 
-        sigma[b], share[:, b], sigma_without[:, b] = _scatter_shares(
-            terms, M_uv, weight
-        )
-        sigma_terms[:, b] = _term_scatter(terms, weight)
+        sigma[b], share[:, b] = _scatter_shares(terms, M_uv, weight)
         boot = []
         for __ in range(n_boot):
             i = rng.integers(0, weight.size, weight.size)
@@ -283,10 +271,8 @@ def get_uv_scatter(
     return UVScatter(
         lgmh_bins=0.5 * (lgmh_edges[1:] + lgmh_edges[:-1]),
         sigma=sigma,
-        sigma_terms=dict(zip(names, sigma_terms)),
         share=dict(zip(names, share)),
         share_err=dict(zip(names, share_err)),
-        sigma_without=dict(zip(names, sigma_without)),
         f_pass=f_pass,
         n_eff=n_eff,
     )

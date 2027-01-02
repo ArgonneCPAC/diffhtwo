@@ -16,7 +16,7 @@ from scipy.ndimage import gaussian_filter
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
 from ..kernels.lc_photline_kern import lc_photline_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..kernels.uv_luminosity import compute_M_UV_from_L_UV
 
 DEFAULT_FBURSTPOP_PARAMS = (
@@ -150,20 +150,19 @@ def plot_lgfburst_smooth(
 
     sel &= phot_data.p_merge < 0.5
 
-    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.01)
     logsm_obs = phot_data.logsm_obs
-    logssfr_10 = logsfr_10Myr - logsm_obs
 
-    p_burst = freqburst_mono.get_freqburst_from_freqburst_params(
-        param_collection.spspop_params.burstpop_params.freqburst_params,
-        phot_data.logsm_obs[sel],
-        logssfr_10[sel],
-    )
+    # phot_data.lgfburst already includes the random p_burst draw, so use lgfburst
+    # from before the draw and multiply by p_burst once. Quenched galaxies never burst
+    burstiness_info = phot_data.burstiness_info_ms
+    lgfburst = burstiness_info.burst_params_bursty.lgfburst
+    p_burst = np.where(phot_randoms.mc_is_q, 0.0, burstiness_info.p_burst)
+
     C = np.column_stack(
         [
             logsm_obs[sel],
-            phot_data.lgfburst[sel],
-            p_burst,
+            lgfburst[sel],
+            p_burst[sel],
             gal_weight[sel],
         ]
     )
@@ -179,7 +178,7 @@ def plot_lgfburst_smooth(
     labelsize = 10
     fontsize = 10
     labelsize = 9
-    vmin, vmax = 10**-6, 10**-1.5
+    vmin, vmax = 10**-6, 10**-2
     norm = LogNorm(vmin=vmin, vmax=vmax)
     sm_limits = (8, 12)
     hm_limits = (lgmp_min, lgmp_max)
@@ -293,7 +292,6 @@ def plot_lgfburst_ha_uv(
     z_max,
     ssp_data,
     tcurves,
-    line_wave_table_ha_uv,
     run_label,
     savedir,
     num_halos=10000,
@@ -307,6 +305,7 @@ def plot_lgfburst_ha_uv(
     plot="cen+sat",
     plt_show=True,
 ):
+    assert ssp_data.ssp_emline_wave._fields == ("Ba_alpha_6563", "UV")
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -315,7 +314,6 @@ def plot_lgfburst_ha_uv(
         num_halos,
         ssp_data,
         tcurves,
-        line_wave_table_ha_uv,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=1,
@@ -467,7 +465,6 @@ def plot_lgfburst_ha(
     z_max,
     ssp_data_ha,
     tcurves,
-    line_wave_table_ha,
     run_label,
     savedir,
     num_halos=10000,
@@ -483,6 +480,7 @@ def plot_lgfburst_ha(
     plot="cen+sat",
     plt_show=True,
 ):
+    assert ssp_data_ha.ssp_emline_wave._fields == ("Ba_alpha_6563",)
     phot_data, phot_randoms, photline_data, lc_data = lc_photline_kern(
         ran_key,
         param_collection,
@@ -491,7 +489,6 @@ def plot_lgfburst_ha(
         num_halos,
         ssp_data_ha,
         tcurves,
-        line_wave_table_ha,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=1,
@@ -661,19 +658,18 @@ def plot_lgfburst_hexbin(
     elif plot == "cen+sat":
         sel = np.isfinite(lc_data.is_central)
 
-    logsfr_10Myr = get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.01)
     logsm_obs = phot_data.logsm_obs
-    logssfr_10 = logsfr_10Myr - logsm_obs
 
-    p_burst = freqburst_mono.get_freqburst_from_freqburst_params(
-        param_collection.spspop_params.burstpop_params.freqburst_params,
-        phot_data.logsm_obs,
-        logssfr_10,
-    )
+    # phot_data.lgfburst already includes the random p_burst draw, so use lgfburst
+    # from before the draw and multiply by p_burst once. Quenched galaxies never burst
+    burstiness_info = phot_data.burstiness_info_ms
+    lgfburst = burstiness_info.burst_params_bursty.lgfburst
+    p_burst = np.where(phot_randoms.mc_is_q, 0.0, burstiness_info.p_burst)
+
     C = np.column_stack(
         [
             logsm_obs[sel],
-            phot_data.lgfburst[sel],
+            lgfburst[sel],
             p_burst[sel],
             gal_weight[sel],
         ]

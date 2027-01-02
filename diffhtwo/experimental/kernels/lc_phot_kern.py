@@ -1,3 +1,5 @@
+from collections import namedtuple
+
 import jax.numpy as jnp
 from diffsky.sed_models.ou26.kernels import phot_kernels as pk
 from diffstar.defaults import FB
@@ -5,6 +7,7 @@ from dsps.cosmology import DEFAULT_COSMOLOGY
 from jax import jit as jjit
 
 from ..lightcone_generators import generate_lc_data
+from .sfh_utils import get_logsm_surv
 
 
 def multiband_lc_phot_kern(
@@ -40,7 +43,11 @@ def multiband_lc_phot_kern(
     phot_data, phot_randoms, merging_randoms = mc_phot_kern_merging_wrapper(
         ran_key, param_collection, lc_data, mc_merge=mc_merge
     )
-    gal_weight = lc_data.cen_weight * lc_data.sat_weight
+    gal_weight = lc_data.halo_weight
+
+    logsm_surv = get_logsm_surv(phot_data, lc_data, ssp_data)
+    PhotKernResults = namedtuple("PhotKernResults", [*phot_data._fields, "logsm_surv"])
+    phot_data = PhotKernResults(*phot_data, logsm_surv)
 
     return lc_data, phot_data, gal_weight, phot_randoms, merging_randoms
 

@@ -1,4 +1,3 @@
-import jax.numpy as jnp
 from jax import jit as jjit
 
 from ..kernels.N_line import N_linelum, N_linelum2
@@ -9,18 +8,15 @@ from .loss_functions import negbinom_nll, poisson_nll
 @jjit
 def get_emline_loss_multiz(
     ran_key,
-    line_wave_aa,
     data,
     param_collection,
 ):
-    line_wave_table = jnp.array([line_wave_aa])
     emline_loss = 0.0
     for z in range(len(data)):
         z_data = data[z]
 
         N_model = N_linelum2(
             ran_key,
-            line_wave_table,
             z_data,
             param_collection,
         )
@@ -36,13 +32,11 @@ def get_emline_loss_multiz(
 def _loss_emline_kern_multiz(
     u_theta,
     ran_key,
-    line_wave_aa,
     data,
 ):
     param_collection = get_param_collection_from_u_theta(u_theta)
     emline_loss_args = (
         ran_key,
-        line_wave_aa,
         data,
         param_collection,
     )
@@ -53,18 +47,15 @@ def _loss_emline_kern_multiz(
 @jjit
 def get_emline_loss(
     ran_key,
-    line_wave_aa,
     lg_Lbin_edges,
     N_data,
     vol_Mpc3_data,
     lc_data,
     param_collection,
 ):
-    line_wave_table = jnp.array([line_wave_aa])
 
     N_model = N_linelum(
         ran_key,
-        line_wave_table,
         lg_Lbin_edges,
         lc_data,
         param_collection,
@@ -78,7 +69,6 @@ def get_emline_loss(
 def _loss_emline_kern(
     u_theta,
     ran_key,
-    line_wave_aa,
     lg_Lbin_edges,
     N_data,
     vol_Mpc3_data,
@@ -87,7 +77,6 @@ def _loss_emline_kern(
     param_collection = get_param_collection_from_u_theta(u_theta)
     emline_loss_args = (
         ran_key,
-        line_wave_aa,
         lg_Lbin_edges,
         N_data,
         vol_Mpc3_data,
@@ -105,7 +94,6 @@ def get_emline_loss_multi_line_multi_z(ran_key, param_collection, fitting_data):
         for z in range(len(fitting_data.lg_Lbin_edges[line])):
             emline_loss += get_emline_loss(
                 ran_key,
-                fitting_data.line_wave_aa[line],
                 fitting_data.lg_Lbin_edges[line][z],
                 fitting_data.N_data[line][z],
                 fitting_data.vol_Mpc3_data[line][z],

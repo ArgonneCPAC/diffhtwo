@@ -1,7 +1,7 @@
 import numpy as np
 
 from ..fq import get_fq_hm, get_fq_sm
-from ..sfr_tau import get_logsfr_tau
+from ..sfh_utils import get_logsfr_tau
 
 
 def test_fq_sm_hm(feniks_lc_phot_data, fake_subset_ssp_data):

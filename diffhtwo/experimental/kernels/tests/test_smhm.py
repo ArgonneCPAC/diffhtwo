@@ -17,11 +17,12 @@ def test_median_smhm_and_exsitu_frac(ran_key, fake_subset_ssp_data, feniks_tcurv
     ssp_data, emline_wave_aa = fake_subset_ssp_data
     (
         logmp_bin_centers,
-        logsm_obs_weighted_median,
+        logsm_surv_weighted_median,
+        logsm_surv_weighted_scatter,
         logsm_obs_weighted_median_cen_in_situ,
-        logsm_obs_weighted_median_cen,
+        logsm_surv_weighted_median_cen,
         logsm_obs_weighted_median_sat_in_situ,
-        logsm_obs_weighted_median_sat,
+        logsm_surv_weighted_median_sat,
         ex_situ_frac_median,
     ) = smhm.median_smhm_and_exsitu_frac(
         ran_key,
@@ -36,11 +37,12 @@ def test_median_smhm_and_exsitu_frac(ran_key, fake_subset_ssp_data, feniks_tcurv
         d_mh=d_mh,
     )
     assert np.isfinite(logmp_bin_centers).all()
-    assert np.isfinite(logsm_obs_weighted_median).all()
+    assert np.isfinite(logsm_surv_weighted_median).all()
+    assert np.isfinite(logsm_surv_weighted_scatter).all()
     assert np.isfinite(logsm_obs_weighted_median_cen_in_situ).all()
-    assert np.isfinite(logsm_obs_weighted_median_cen).all()
+    assert np.isfinite(logsm_surv_weighted_median_cen).all()
     assert np.isfinite(logsm_obs_weighted_median_sat_in_situ).all()
-    assert np.isfinite(logsm_obs_weighted_median_sat).all()
+    assert np.isfinite(logsm_surv_weighted_median_sat).all()
     assert np.isfinite(ex_situ_frac_median).all()
 
 

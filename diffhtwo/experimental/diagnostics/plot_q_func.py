@@ -4,7 +4,7 @@ from dsps.cosmology.defaults import DEFAULT_COSMOLOGY
 
 from ..kernels.fq import is_quenched
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import get_logsfr_tau
+from ..kernels.sfh_utils import get_logsfr_tau
 from ..lc_utils import zbin_vol
 
 plt.rc("font", family="serif", serif=["Times New Roman"])
@@ -21,7 +21,7 @@ def plot_q_func(
     run_label,
     q_funcs_drn,
     savedir,
-    d_z=0.25,
+    d_z=0.2,
     sm_cut=10.0,
     lgmp_min=10.5,
     lgmp_max=15.0,
@@ -52,16 +52,16 @@ def plot_q_func(
     sky_area_degsq = lc_data.sky_area_degsq
 
     p_merge = phot_data.p_merge
-    lgsm = phot_data.logsm_obs
+    logsm_surv = phot_data.logsm_surv
 
     unmerged = p_merge < 0.5
 
     lgsfr_100 = get_logsfr_tau(phot_data, lc_data, ssp_data)
-    lgssfr_100 = lgsfr_100 - lgsm
+    lgssfr_100 = lgsfr_100 - logsm_surv
     ssfr_100 = 10**lgssfr_100
 
-    quenched = is_quenched(ssfr_100, t_obs_yr)  # , criterion=-10)
-    sm_thresh = lgsm > sm_cut
+    quenched = is_quenched(ssfr_100, t_obs_yr)
+    sm_thresh = logsm_surv > sm_cut
 
     z_bin_edges = np.arange(z_min, z_max + d_z, d_z)
     z_bin_centers = 0.5 * (z_bin_edges[1:] + z_bin_edges[:-1])
@@ -69,7 +69,7 @@ def plot_q_func(
     n_q = []
     for z in range(0, len(z_bin_edges) - 1):
         zlo = z_bin_edges[z]
-        zhi = z_bin_edges[z + 1]
+        zhi = min(z_bin_edges[z + 1], z_max)
 
         vol_mpc3 = zbin_vol(sky_area_degsq, zlo, zhi, cosmo_params)
 

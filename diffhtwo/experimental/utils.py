@@ -22,6 +22,45 @@ def weighted_mean_and_scatter(values, weights):
     return mean, np.sqrt(variance)
 
 
+def get_logY_weighted_median(logX_bins, logX, logY, weight):
+    logY_weighted_l16 = []
+    logY_weighted_median = []
+    logY_weighted_u84 = []
+    logY_weighted_scatter = []
+    for b in range(0, len(logX_bins) - 1):
+        in_bin = (logX > logX_bins[b]) & (logX <= logX_bins[b + 1])
+
+        if weight[in_bin].sum() > 20:
+            l16, median, u84 = weighted_percentiles(logY[in_bin], weight[in_bin])
+
+            logY_weighted_l16.append(l16)
+            logY_weighted_median.append(median)
+            logY_weighted_u84.append(u84)
+
+            scatter = (u84 - l16) / 2
+            logY_weighted_scatter.append(scatter)
+
+        else:
+            logY_weighted_l16.append(np.nan)
+            logY_weighted_median.append(np.nan)
+            logY_weighted_u84.append(np.nan)
+
+            logY_weighted_scatter.append(np.nan)
+
+    logY_weighted_l16 = np.array(logY_weighted_l16)
+    logY_weighted_median = np.array(logY_weighted_median)
+    logY_weighted_u84 = np.array(logY_weighted_u84)
+
+    logY_weighted_scatter = np.array(logY_weighted_scatter)
+
+    return (
+        logY_weighted_l16,
+        logY_weighted_median,
+        logY_weighted_u84,
+        logY_weighted_scatter,
+    )
+
+
 @jjit
 def lupton_log10(t, log10_clip, t0=0.0, M0=0.0, alpha=1 / jnp.log(10.0)):
     """Clipped base-10 log function taken from

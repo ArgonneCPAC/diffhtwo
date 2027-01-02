@@ -11,35 +11,29 @@ ran_seed: 0
 f_seed_n: 10
 
 fisher_num_samples: 2
+fisher_num_seeds: 30
 
-hmc_num_samples: 2
-hmc_warmup_num_steps: 1
+hmc_num_samples: 100
+hmc_warmup_num_steps: 100
 hmc_max_num_doublings: 10
 hmc_target_accept: 0.8
 hmc_initial_step_size: 1.0
 
-hmc_num_chains: 2 #n_devices
-hmc_init_jitter: 2
+hmc_num_chains: 1 #n_devices
+hmc_init_jitter: 0.1
 
 var_uparams_list: [
-    "u_mean_ulgm_mseq_ytp",
-    "u_mean_ulgy_qseq_ytp"
+  "u_mean_ulgm_mseq_ytp",
+  "u_mean_ulgy_qseq_ytp",
+  "u_suav_logsm_x0",
+  "u_suav_logssfr_x0", 
 ]
 
-sdss:
-  num_halos: 100
 
-feniks:
-  num_halos: 100
-
-minerva:
-  num_halos: 100
-  apply_igm: True
-
-hizels:
-  num_halos: 100
-  logHa_flux_limit: -15.9
-  logLHa_halo_limit: 40.0
-
+num_halos: 100
 lgmp_min: 11.0
 lgmp_max: 15.0
+
+hizels:
+  logHa_flux_limit: -15.9
+  logLHa_halo_limit: 40.0

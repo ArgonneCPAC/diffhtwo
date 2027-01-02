@@ -17,7 +17,6 @@ def test_line_kern(fake_subset_ssp_data, hizels_fitting_data, feniks):
     _res = get_halpha_LF_q_ms_burst(
         ran_key,
         DEFAULT_PARAM_COLLECTION,
-        emline_wave_aa,
         hizels_fitting_data.lg_Lbin_edges[0][0],
         hizels_fitting_data.z[0][0],
         hizels_fitting_data.dz[0][0],
@@ -70,7 +69,6 @@ def test_line_kern_dustfree(
     *_, lg_halpha_LF_dustfree, A_halpha_med = get_halpha_LF_q_ms_burst(
         jran.key(0),
         param_collection,
-        emline_wave_aa,
         lg_Lbin_edges,
         hizels_fitting_data.z[0][0],
         hizels_fitting_data.dz[0][0],

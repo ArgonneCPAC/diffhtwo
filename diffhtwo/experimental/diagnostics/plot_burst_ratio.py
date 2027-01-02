@@ -2,7 +2,7 @@ from matplotlib import pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
-from ..kernels.sfr_tau import burst_ratio
+from ..kernels.sfh_utils import burst_ratio
 from ..tab_blue_orange_cmap import make_cmap
 from .plot_utils import make_thresholded_reduce_C_function, percentile_norm
 

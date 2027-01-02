@@ -18,12 +18,15 @@ def get_n_colors(n):
     return [cmap(x) for x in np.linspace(0, 1, n)]
 
 
-def make_thresholded_reduce_C_function(weights, threshold=1e-5):
+def make_thresholded_reduce_C_function(weights, threshold=1e-5, vol_mpc3=None):
+    """Fraction of the total weight per bin, or n [cMpc^-3] if vol_mpc3 is given.
+    NaN for bins with a fraction below threshold."""
     total = np.nansum(weights)
+    norm = total if vol_mpc3 is None else vol_mpc3
 
     def _reduce(C_bin):
-        frac = np.nansum(C_bin) / total
-        return frac if frac >= threshold else np.nan
+        n = np.nansum(C_bin)
+        return n / norm if n / total >= threshold else np.nan
 
     return _reduce
 

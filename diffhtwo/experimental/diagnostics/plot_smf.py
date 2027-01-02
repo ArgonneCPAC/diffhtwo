@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy.io import ascii
-from diffsky.utils.sfh_utils import logsm_surv_obs_galpop
 
 from ..defaults import DEFAULT_COSMOLOGY
 from ..kernels.lc_phot_kern import multiband_lc_phot_kern
@@ -57,16 +56,14 @@ def plot_smf(
             mc_merge=mc_merge,
         )
         unmerged = phot_data.p_merge < 0.5
-        lgsm_formed = phot_data.logsm_obs
-        lgsm_surv = logsm_surv_obs_galpop(
-            phot_data.t_table, phot_data.sfh_table, lc_data.t_obs, lgsm_formed
-        )
+        logsm_formed = phot_data.logsm_obs
+        logsm_surv = phot_data.logsm_surv
 
         vol_mpc3 = zbin_vol(lc_data.sky_area_degsq, zlo, zhi, cosmo_params)
         weight = lc_data.halo_weight * (1 / vol_mpc3) * (1 / d_sm)
-        for sm_label, lgsm in (("surv", lgsm_surv), ("formed", lgsm_formed)):
+        for sm_label, logsm in (("surv", logsm_surv), ("formed", logsm_formed)):
             phi, _ = np.histogram(
-                lgsm[unmerged], weights=weight[unmerged], bins=lgsm_bins
+                logsm[unmerged], weights=weight[unmerged], bins=lgsm_bins
             )
             phi_zbins[sm_label].append(phi)
 

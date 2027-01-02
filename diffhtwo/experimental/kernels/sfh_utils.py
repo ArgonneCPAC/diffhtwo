@@ -2,6 +2,7 @@ import numpy as np
 from diffsky.sed_models.ou26.merging.merging_kernels import (
     get_in_plus_ex_situ_ssp_weights,
 )
+from dsps.imf.surviving_mstar import KROUPA_PARAMS, surviving_mstar
 from jax import jit as jjit
 from jax import numpy as jnp
 from jax import vmap
@@ -72,6 +73,24 @@ def get_logsfr_tau(phot_data, lc_data, ssp_data, tau_gyr=0.1):
         tau_gyr=tau_gyr,
     )
     return logsfr_100Myr
+
+
+def get_logsm_surv(phot_data, lc_data, ssp_data):
+    """
+    Notes:
+        Surviving stellar mass including bursts and mergers.
+        KROUPA_PARAMS to match the IMF of the SSPs
+    """
+    ssp_weights_in_plus_ex_situ = get_in_plus_ex_situ_ssp_weights(
+        10**phot_data.logsm_obs_in_situ,
+        phot_data.ssp_weights,
+        phot_data.p_merge,
+        lc_data.sat_weight,
+        lc_data.halo_indx,
+    )
+    age_weights = jnp.sum(ssp_weights_in_plus_ex_situ, axis=1)
+    frac_surv = surviving_mstar(ssp_data.ssp_lg_age_gyr + 9.0, **KROUPA_PARAMS)
+    return phot_data.logsm_obs + jnp.log10(jnp.sum(age_weights * frac_surv, axis=1))
 
 
 def burst_ratio(

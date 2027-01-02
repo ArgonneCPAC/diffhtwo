@@ -20,13 +20,9 @@ from dsps import load_ssp_templates
 from dsps.data_loaders import load_emline_info as lemi
 from jax import random as jran
 
-from diffhtwo.experimental.data_loaders import (
-    load_feniks,
-    load_hizels,
-    load_minerva,
-    load_sdss,
-)
-from diffhtwo.experimental.samplers import hmc_post
+from diffhtwo.experimental.data_loaders.load_data import load_fitting_data
+from diffhtwo.experimental.kernels.uv_luminosity import append_uv_luminosity_to_ssp_data
+from diffhtwo.experimental.samplers import post
 from diffhtwo.experimental.samplers.lc_var import attach_f_seed
 
 if __name__ == "__main__":
@@ -47,6 +43,7 @@ if __name__ == "__main__":
     sdss_drn = cfg["base_path"] + "/sdss"
     minerva_drn = cfg["base_path"] + "/minerva/cats"
     hizels_drn = Path(cfg["base_path"]) / "hizels"
+    uv_drn = cfg["base_path"] + "/uv"
     ssp_filename = (
         cfg["base_path"]
         + "/ssp_data/ssp_w_emlines/fsps_v0.4.7_mist_c3k_a_kroupa_wNE_logGasU-2.0_logGasZ0.0.h5"
@@ -59,9 +56,6 @@ if __name__ == "__main__":
         yaml.safe_dump(cfg, f, sort_keys=False)
 
     # keys
-    sdss_lc_key, feniks_lc_key, minerva_lc_key, hizels_lc_key = jran.split(
-        jran.key(cfg["halo_seed"]), 4
-    )
     fisher_key, warmup_key, sampler_key, init_key, lik_key = jran.split(
         jran.key(cfg["ran_seed"]), 5
     )
@@ -69,53 +63,29 @@ if __name__ == "__main__":
     sampler_keys = jran.split(sampler_key, cfg["hmc_num_chains"])
 
     ssp_data = load_ssp_templates(fn=ssp_filename)
-    ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563"])
-    halpha_wave_aa = ssp_data.ssp_emline_wave[0]
+    ssp_data = append_uv_luminosity_to_ssp_data(ssp_data)
+    ssp_data = lemi.get_subset_emline_data(ssp_data, ["Ba_alpha_6563", "UV"])
 
-    # load sdss data
-    sdss_fitting_data = load_sdss.get_sdss_fitting_data(
+    load_args = (
         sdss_drn,
-        sdss_lc_key,
-        ssp_data,
-        num_halos=cfg["sdss"]["num_halos"],
-        lgmp_min=cfg["lgmp_min"],
-        lgmp_max=cfg["lgmp_max"],
-    )
-
-    # load feniks data
-    feniks_fitting_data = load_feniks.get_feniks_fitting_data(
         feniks_drn,
-        feniks_lc_key,
-        ssp_data,
-        num_halos=cfg["feniks"]["num_halos"],
-        lgmp_min=cfg["lgmp_min"],
-        lgmp_max=cfg["lgmp_max"],
-    )
-
-    # load minerva data
-    minerva_fitting_data = load_minerva.get_minerva_phot_fitting_data(
         minerva_drn,
-        minerva_lc_key,
-        ssp_data,
-        num_halos=cfg["minerva"]["num_halos"],
-        lgmp_min=cfg["lgmp_min"],
-        lgmp_max=cfg["lgmp_max"],
-        apply_igm=cfg["minerva"]["apply_igm"],
-    )
-
-    # load hizels data
-    hizels_fitting_data = load_hizels.get_hizels_data(
         hizels_drn,
-        hizels_lc_key,
+        uv_drn,
         ssp_data,
-        feniks_fitting_data.filter_info.tcurves,
-        halpha_wave_aa,
-        logflux_limit=cfg["hizels"]["logHa_flux_limit"],
-        logLHa_halo_limit=cfg["hizels"]["logLHa_halo_limit"],
-        num_halos=cfg["hizels"]["num_halos"],
-        lgmp_min=cfg["lgmp_min"],
-        lgmp_max=cfg["lgmp_max"],
+        cfg["num_halos"],
+        cfg["lgmp_min"],
+        cfg["lgmp_max"],
+        cfg["hizels"]["logHa_flux_limit"],
+        cfg["hizels"]["logLHa_halo_limit"],
     )
+    (
+        sdss_fitting_data,
+        feniks_fitting_data,
+        minerva_fitting_data,
+        hizels_fitting_data,
+        uv_fitting_data,
+    ) = load_fitting_data(cfg["halo_seed"], *load_args)
 
     # attach lightcone-to-lightcone variance
     # surveys = ("sdss", "feniks", "minerva")
@@ -170,7 +140,7 @@ if __name__ == "__main__":
         jax.clear_caches()
         res = fisher.compute_fisher_matrix(
             var_uparam_flat,
-            hmc_post.flat_loglikelihood_fn,
+            post.flat_loglikelihood_fn,
             include_prior=False,
             verbose=True,
             diffsky_params=uparam_flat,
@@ -178,6 +148,7 @@ if __name__ == "__main__":
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
             hizels_fitting_data=hizels_fitting_data,
+            uv_fitting_data=uv_fitting_data,
             lik_key=lik_key,
         )
         imm = res.covariance_matrix
@@ -187,10 +158,31 @@ if __name__ == "__main__":
 
     if cfg["sample_fisher"]:
         print("Fisher Sampling ...")
+        # C_total = F^-1 + F^-1 Cov_seeds(g) F^-1
+        grads_path = f'{out_drn}/grads_{cfg["run_type"]}.npy'
+        if os.path.exists(grads_path):
+            grads = np.load(grads_path)
+        else:
+            grad_fn = jax.grad(post.flat_loglikelihood_fn)
+            grads = []
+            for seed in range(cfg["fisher_num_seeds"]):
+                print(f"gradient for halo seed {seed}")
+                g = grad_fn(
+                    var_uparam_flat,
+                    uparam_flat,
+                    *load_fitting_data(seed, *load_args),
+                    jran.fold_in(lik_key, seed),
+                )
+                grads.append(np.asarray(g))
+                jax.clear_caches()
+            grads = np.stack(grads)
+            np.save(grads_path, grads)
+        cov_g = np.atleast_2d(np.cov(grads, rowvar=False))
+        cov = imm + imm @ cov_g @ imm
         fisher_samples = jax.random.multivariate_normal(
             fisher_key,
             mean=jnp.asarray(var_uparam_flat),
-            cov=imm,
+            cov=cov,
             shape=(int(cfg["fisher_num_samples"]),),
         )
         # build dictionary with flat samples from the Laplace approximation
@@ -234,7 +226,7 @@ if __name__ == "__main__":
         # warmup
         print("HMC Warming up ...")
         warmup_states, step_sizes, warmup_info, imm_out = hmc.run_warmup(
-            hmc_post.flat_logposterior_fn,
+            post.flat_logposterior_fn,
             warmup_keys,
             chain_inits,
             hmc_settings,
@@ -244,6 +236,7 @@ if __name__ == "__main__":
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
             hizels_fitting_data=hizels_fitting_data,
+            uv_fitting_data=uv_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )
@@ -254,7 +247,7 @@ if __name__ == "__main__":
         # sampling
         print("HMC Sampling ...")
         positions, sample_info = hmc.run_sampling(
-            hmc_post.flat_logposterior_fn,
+            post.flat_logposterior_fn,
             imm_out,
             cfg["hmc_max_num_doublings"],
             cfg["hmc_num_samples"],
@@ -266,6 +259,7 @@ if __name__ == "__main__":
             feniks_fitting_data=feniks_fitting_data,
             minerva_fitting_data=minerva_fitting_data,
             hizels_fitting_data=hizels_fitting_data,
+            uv_fitting_data=uv_fitting_data,
             var_flat_idx=var_flat_idx,
             lik_key=lik_key,
         )

@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 
 from diffhtwo.experimental.kernels.lc_phot_kern import multiband_lc_phot_kern
-from diffhtwo.experimental.kernels.sfr_tau import get_logsfr_tau
+from diffhtwo.experimental.kernels.sfh_utils import get_logsfr_tau
 
 from ..tab_blue_orange_cmap import make_cmap
 from .plot_utils import make_thresholded_reduce_C_function, percentile_norm

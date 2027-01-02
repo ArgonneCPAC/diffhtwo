@@ -12,7 +12,6 @@ def test_emline_loss(fake_subset_ssp_data, hizels_fitting_data):
     ssp_data, emline_wave_aa = fake_subset_ssp_data
 
     # pick first line, first zbin
-    line_wave_aa = hizels_fitting_data.line_wave_aa[0]
     lg_Lbin_edges = hizels_fitting_data.lg_Lbin_edges[0][0]
     N_data = hizels_fitting_data.N_data[0][0]
     vol_Mpc3_data = hizels_fitting_data.vol_Mpc3_data[0][0]
@@ -22,7 +21,6 @@ def test_emline_loss(fake_subset_ssp_data, hizels_fitting_data):
 
     emline_loss = get_emline_loss(
         ran_key,
-        line_wave_aa,
         lg_Lbin_edges,
         N_data,
         vol_Mpc3_data,
@@ -36,7 +34,6 @@ def test_emline_loss(fake_subset_ssp_data, hizels_fitting_data):
     emline_loss_kern = _loss_emline_kern(
         u_theta,
         ran_key,
-        line_wave_aa,
         lg_Lbin_edges,
         N_data,
         vol_Mpc3_data,

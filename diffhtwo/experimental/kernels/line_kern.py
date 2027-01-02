@@ -12,7 +12,6 @@ from .line_dustfree import linelum_gal_dustfree
 def get_halpha_LF_q_ms_burst(
     ran_key,
     param_collection,
-    halpha_wave_aa,
     lg_halpha_Lbin_edges,
     halpha_LF_z,
     halpha_LF_delta_z,
@@ -29,8 +28,6 @@ def get_halpha_LF_q_ms_burst(
     z_min = halpha_LF_z - (halpha_LF_delta_z / 2)
     z_max = halpha_LF_z + (halpha_LF_delta_z / 2)
 
-    line_wave_table = jnp.array([halpha_wave_aa])
-
     _res = lc_photline_kern(
         ran_key,
         param_collection,
@@ -39,7 +36,6 @@ def get_halpha_LF_q_ms_burst(
         num_halos,
         ssp_data,
         tcurves,
-        line_wave_table,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
         mc_merge=mc_merge,
@@ -109,11 +105,10 @@ def get_halpha_LF_q_ms_burst(
         return res
 
     # dust-free: same ran_key and lc_data, so same galaxies as above
-    linelum_gal_nodust, _ = linelum_gal_dustfree(
+    linelum_gal_nodust, *_ = linelum_gal_dustfree(
         ran_key,
         lc_data,
         ssp_data,
-        line_wave_table,
         *param_collection,
         mc_merge=mc_merge,
     )
