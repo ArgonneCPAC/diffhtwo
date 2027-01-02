@@ -53,6 +53,7 @@ from diffhtwo.experimental.diagnostics.plot_contour import (
 from diffhtwo.experimental.diagnostics.plot_dust_atten import (
     plot_dust_atten_vs_wavelength,
 )
+from diffhtwo.experimental.diagnostics.plot_eps_ms import plot_eps_ms
 from diffhtwo.experimental.diagnostics.plot_ex_situ_frac import plot_ex_situ_frac_z0
 from diffhtwo.experimental.diagnostics.plot_fq import plot_fq
 from diffhtwo.experimental.diagnostics.plot_ha_uv_lf import plot_ha_uv_lf
@@ -239,66 +240,66 @@ if __name__ == "__main__":
         sdss_d_mag_2d = 0.1
         minerva_d_mag_2d = 0.3
 
-        feniks_spaces_at_z = [
-            {
-                "z": (0.2, 0.4),
-                "md": [
-                    ("u", True, (0.2, 0.4)),
-                    ("g", True, (0.2, 0.4)),
-                    ("r", True, (0.2, 0.4)),
-                    ("i", True, (0.2, 0.4)),
-                    ("z", True, (0.2, 0.4)),
-                    ("J", True, (0.2, 0.4)),
-                    ("H", True, (0.2, 0.4)),
-                    ("K", True, (0.2, 0.4)),
-                ],
-            },
-            {
-                "z": (0.4, 0.7),
-                "md": [
-                    ("u", True, (0.4, 0.7)),
-                    ("g", True, (0.4, 0.7)),
-                    ("r", True, (0.4, 0.7)),
-                    ("i", True, (0.4, 0.7)),
-                    ("z", True, (0.4, 0.7)),
-                    ("J", True, (0.4, 0.7)),
-                    ("H", True, (0.4, 0.7)),
-                    ("K", True, (0.4, 0.7)),
-                ],
-            },
-            {
-                "z": (0.7, 1.0),
-                "md": [
-                    ("u", True, (0.7, 1.0)),
-                    ("g", True, (0.7, 1.0)),
-                    ("r", True, (0.7, 1.0)),
-                    ("i", True, (0.7, 1.0)),
-                    ("z", True, (0.7, 1.0)),
-                    ("J", True, (0.7, 1.0)),
-                    ("H", True, (0.7, 1.0)),
-                    ("K", True, (0.7, 1.0)),
-                ],
-            },
-            {
-                "z": (1.0, 2.0),
-                "md": [
-                    ("u", True, (1.0, 2.0)),
-                    ("g", True, (1.0, 2.0)),
-                    ("r", True, (1.0, 2.0)),
-                    ("i", True, (1.0, 2.0)),
-                    ("z", True, (1.0, 2.0)),
-                    ("J", True, (1.0, 2.0)),
-                    ("H", True, (1.0, 2.0)),
-                    ("K", True, (1.0, 2.0)),
-                ],
-            },
-        ]
+        # feniks_spaces_at_z = [
+        #     {
+        #         "z": (0.2, 0.4),
+        #         "md": [
+        #             ("u", True, (0.2, 0.4)),
+        #             ("g", True, (0.2, 0.4)),
+        #             ("r", True, (0.2, 0.4)),
+        #             ("i", True, (0.2, 0.4)),
+        #             ("z", True, (0.2, 0.4)),
+        #             ("J", True, (0.2, 0.4)),
+        #             ("H", True, (0.2, 0.4)),
+        #             ("K", True, (0.2, 0.4)),
+        #         ],
+        #     },
+        #     {
+        #         "z": (0.4, 0.7),
+        #         "md": [
+        #             ("u", True, (0.4, 0.7)),
+        #             ("g", True, (0.4, 0.7)),
+        #             ("r", True, (0.4, 0.7)),
+        #             ("i", True, (0.4, 0.7)),
+        #             ("z", True, (0.4, 0.7)),
+        #             ("J", True, (0.4, 0.7)),
+        #             ("H", True, (0.4, 0.7)),
+        #             ("K", True, (0.4, 0.7)),
+        #         ],
+        #     },
+        #     {
+        #         "z": (0.7, 1.0),
+        #         "md": [
+        #             ("u", True, (0.7, 1.0)),
+        #             ("g", True, (0.7, 1.0)),
+        #             ("r", True, (0.7, 1.0)),
+        #             ("i", True, (0.7, 1.0)),
+        #             ("z", True, (0.7, 1.0)),
+        #             ("J", True, (0.7, 1.0)),
+        #             ("H", True, (0.7, 1.0)),
+        #             ("K", True, (0.7, 1.0)),
+        #         ],
+        #     },
+        #     {
+        #         "z": (1.0, 2.0),
+        #         "md": [
+        #             ("u", True, (1.0, 2.0)),
+        #             ("g", True, (1.0, 2.0)),
+        #             ("r", True, (1.0, 2.0)),
+        #             ("i", True, (1.0, 2.0)),
+        #             ("z", True, (1.0, 2.0)),
+        #             ("J", True, (1.0, 2.0)),
+        #             ("H", True, (1.0, 2.0)),
+        #             ("K", True, (1.0, 2.0)),
+        #         ],
+        #     },
+        # ]
 
         feniks = load_feniks.get_feniks_data(
             feniks_drn,
             ran_key,
             ssp_data_ha,
-            spaces_at_z=feniks_spaces_at_z,
+            # spaces_at_z=feniks_spaces_at_z,
             d_mag_1d=feniks_d_mag_1d,
             d_mag_2d=feniks_d_mag_2d,
             num_halos=num_halos,
@@ -618,7 +619,7 @@ if __name__ == "__main__":
                     lgmp_min=lgmp_min,
                     lgmp_sub_min=lgmp_min,
                     lgmp_max=14.0,
-                    area_scale_factor=0.5,
+                    area_scale_factor=0.1,
                     plt_show=False,
                 )
 
@@ -663,7 +664,7 @@ if __name__ == "__main__":
                     plt_show=False,
                 )
 
-            if cfg["plots"]["plot_uv_scatter_steps"]:
+            if cfg["plots"]["plot_uv_scatter_terms"]:
                 print("Generating UV scatter plots...")
                 plot_uv_scatter_terms(
                     ran_key,
@@ -694,6 +695,19 @@ if __name__ == "__main__":
                     param_collection_fit,
                     4.0,
                     6.0,
+                    ssp_data_uv,
+                    sdss.filter_info.tcurves,
+                    run_label,
+                    fit_diagnostics_save_drn,
+                    num_halos=num_halos * 2,
+                    plt_show=False,
+                )
+
+            if cfg["plots"]["plot_eps_ms"]:
+                print("Generating eps_ms plot...")
+                plot_eps_ms(
+                    ran_key,
+                    param_collection_fit,
                     ssp_data_uv,
                     sdss.filter_info.tcurves,
                     run_label,

@@ -88,6 +88,7 @@ def load_fitting_data(
         num_halos=num_halos,
         lgmp_min=lgmp_min,
         lgmp_max=lgmp_max,
+        schechter=True,
     )
 
     return (

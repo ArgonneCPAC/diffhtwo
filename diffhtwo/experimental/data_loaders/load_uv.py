@@ -65,7 +65,7 @@ def get_uv_data(
     lc_sky_area_degsq=LC_SKY_AREA_DEGSQ,
     n_z_phot_table=N_Z_PHOT_TABLE,
     cosmo_params=DEFAULT_COSMOLOGY,
-    schechter=False,
+    schechter=True,
 ):
     """UV LFs of Moutard+20 and Bouwens+21 to fit, one Uvlf per redshift bin.
 

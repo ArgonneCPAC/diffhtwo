@@ -50,7 +50,9 @@ LGLHA_BIN_EDGES = np.arange(40.5, 44.3, 0.2)
 # points are not
 MODEL_STYLE = dict(label="diffsky (This paper)", lw=1.5)
 DUSTFREE_STYLE = dict(label="diffsky (This paper), dust-free", alpha=0.5, ls="--")
-SCHECHTER_STYLE = dict(label="Schechter fits (literature)", color="gray", lw=0.8)
+SCHECHTER_STYLE = dict(
+    label="Schechter fits (literature)", color="gray", lw=0.8, alpha=0.7
+)
 HALPHA_STYLES = {
     "hizels_fit": dict(label="Sobral+13 (fitted)", fmt="^", ms=4.5, lw=1),
     "hizels": dict(label="Sobral+13 (not fitted)", fmt="^", ms=4.5, lw=1, mfc="none"),
